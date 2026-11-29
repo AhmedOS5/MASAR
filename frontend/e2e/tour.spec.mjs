@@ -84,7 +84,7 @@ for (const [name, viewport] of [["desktop", { width: 1366, height: 800 }], ["pho
 
     // every "add / new" button opens a dialog that Escape closes
     if (name === "desktop") {
-      for (const route of ["/dashboard/projects", "/dashboard/requests", "/dashboard/tasks", "/dashboard/employees", "/dashboard/roles", "/dashboard/meal/indicators", "/dashboard/meal/complaints", "/dashboard/meal/field-data"]) {
+      for (const route of ["/dashboard/projects", "/dashboard/requests", "/dashboard/tasks", "/dashboard/employees", "/dashboard/roles", "/dashboard/meal/indicators", "/dashboard/meal/complaints"]) { // field data is an inline 4-step form (covered by ui.spec)
         where = `${name} ${route} (dialogs)`;
         await page.goto(route);
         await page.waitForLoadState("networkidle").catch(() => {});

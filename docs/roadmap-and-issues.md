@@ -12,9 +12,9 @@ organization profile (migration `…08`), job-title → role auto-assignment wit
 | Production build | `npm run build` / `build:e2e` | passes (last run 2026-11-15); route table shows `ƒ Proxy (Middleware)` (guard active) and the new `/set-password` |
 | Frontend unit + component + integrity | `npm test` | **446 / 446** in 29 files (2026-11-18) |
 | Backend unit + integration | `cd backend && npm test` | **499 / 499** in 20 files (in-memory SQLite, 2026-11-18); the same 499 pass on PostgreSQL 17 (2026-11-17) |
-| HTTP end-to-end vs **backend** (real prod server) | `npm run e2e:real` (part 1) | 143 / 143 on 2026-11-16 (not re-run since) |
+| HTTP end-to-end vs **backend** (real prod server) | `npm run e2e:real` (part 1) | **144 / 144** on 2026-11-29 (GitHub Actions, workflow `E2E`) |
 | HTTP end-to-end vs the **mock** | `npm run e2e` (part 1) | 139 / 139 on 2026-11-16 (the 4 real-only checks — client address, operator 403 — are skipped; not re-run since) |
-| Browser end-to-end vs **backend** (Chromium, Playwright 1.56) | `npm run e2e:real` (part 2) | 40 / 40 on 2026-11-16 (the operator-console journey runs on the mock only; not re-run since) |
+| Browser end-to-end vs **backend** (Chromium, Playwright 1.56) | `npm run e2e:real` (part 2) | **40 / 40** on 2026-11-29 (+ `e2e/tour.spec.mjs`: every dashboard screen on desktop and a 390 px phone — no console errors, failed API calls, broken text or horizontal overflow; the operator-console journey runs on the mock only) |
 | Browser end-to-end vs the mock | `npm run e2e` (part 2) | 41 / 41 on 2026-11-16 (not re-run since) |
 | Migrations | `node scripts/db.mjs migrate` → `rollback` → `migrate` (SQLite) | up / down / up all succeed (12 migrations) |
 | Mutation check | revert 3 security fixes | tests failed 6 / 5 / 1 → they can fail |

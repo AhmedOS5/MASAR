@@ -1,0 +1,42 @@
+name: E2E (real backend + Chromium)
+
+# Runs the whole product the way a user meets it: production Next.js build + the real backend (SQLite) + Chromium.
+# Manual (Actions tab -> Run workflow) or on every push to design/** and audit/**.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "design/**"
+      - "audit/**"
+
+jobs:
+  e2e-real:
+    name: npm run e2e:real
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.0
+      - uses: actions/setup-node@v6.4.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run build:e2e
+        working-directory: frontend
+      - run: npm run e2e:real
+        working-directory: frontend
+      - name: Keep failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failures
+          path: frontend/test-results/
+          if-no-files-found: ignore

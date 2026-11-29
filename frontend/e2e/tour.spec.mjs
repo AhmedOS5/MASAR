@@ -88,7 +88,7 @@ for (const [name, viewport] of [["desktop", { width: 1366, height: 800 }], ["pho
         where = `${name} ${route} (dialogs)`;
         await page.goto(route);
         await page.waitForLoadState("networkidle").catch(() => {});
-        const buttons = page.getByRole("button", { name: /^(إضافة|إنشاء|طلب جديد|مهمة جديدة|مشروع جديد|تسجيل|دور جديد|إضافة موظف)/ });
+        const buttons = page.getByRole("button", { name: /^(إضافة|إنشاء|طلب جديد|مهمة جديدة|مشروع جديد|دور جديد|تسجيل (شكوى|بيانات|مؤشر))/ });
         const n = await buttons.count();
         if (n === 0) issues.push(`[${where}] no add/new button found`);
         for (let i = 0; i < Math.min(n, 2); i++) {

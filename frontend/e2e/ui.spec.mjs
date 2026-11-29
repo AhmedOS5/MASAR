@@ -353,9 +353,11 @@ test.describe("tasks, employees, roles, units, files, reports", () => {
     if (REAL) {
       // computed by the API: stored reports, month-over-month task completion, active units
       const s = await apiData(page, "/reports/summary");
-      await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: new RegExp(`^${s.total_reports}$`) }).first()).toBeVisible();
-      await expect(page.getByText(`${s.monthly_progress > 0 ? "+" : ""}${s.monthly_progress}%`, { exact: true })).toBeVisible();
-      await expect(page.getByRole("heading", { level: 3 }).filter({ hasText: new RegExp(`^${s.active_sections}$`) }).first()).toBeVisible();
+      // each stat card shows its value in the <p> right before its label
+      const stat = (label) => page.getByText(label, { exact: true }).locator("xpath=preceding-sibling::p[1]");
+      await expect(stat("إجمالي التقارير المصدرة")).toHaveText(String(s.total_reports));
+      await expect(stat("معدل الإنجاز الشهري")).toHaveText(`${s.monthly_progress > 0 ? "+" : ""}${s.monthly_progress}%`);
+      await expect(stat("أقسام نشطة بالتحليل")).toHaveText(String(s.active_sections));
     } else {
       await expect(page.getByText("301")).toBeVisible(); // 1 report + 300
       await expect(page.getByText("+24%")).toBeVisible();
@@ -826,7 +828,8 @@ test.describe("employee invitation journey", () => {
     const { mail } = await (await fetch(`${API}/__control/mail`)).json();
     return /(?<!\d)\d{6}(?!\d)/.exec(mail.filter((m) => m.to === to).at(-1).text)[0];
   };
-  const employeeCard = (page, name) => page.getByRole("heading", { name, exact: true }).locator("..");
+  // the employees page is a table: one row per employee
+  const employeeCard = (page, name) => page.getByRole("row").filter({ has: page.getByText(name, { exact: true }) });
 
   async function addEmployee(page, name, email) {
     await page.goto("/dashboard/employees");

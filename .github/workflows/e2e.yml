@@ -33,6 +33,10 @@ jobs:
         working-directory: frontend
       - run: npm run e2e:real
         working-directory: frontend
+      - name: Print page snapshots of failed tests
+        if: failure()
+        run: find test-results -name error-context.md -exec sh -c 'echo "=== $1"; head -c 6000 "$1"' _ {} \;
+        working-directory: frontend
       - name: Keep failure screenshots
         if: failure()
         uses: actions/upload-artifact@v4

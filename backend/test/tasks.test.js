@@ -354,3 +354,49 @@ describe("tasks created from a request, and the request's progress", () => {
     expect(Number((await app.db("tasks").count({ n: "*" }).first()).n)).toBe(0);
   });
 });
+
+describe("audit trail", () => {
+  const trail = async () =>
+    (await app.db("audit_logs").where({ entity_type: "task" }).orderBy("id")).map((r) => ({ ...r, meta: typeof r.meta === "string" ? JSON.parse(r.meta) : r.meta }));
+
+  it("records creation, and only real changes on update (who, what, from → to)", async () => {
+    app = await testApp();
+    const { manager, emp1, emp2 } = await team();
+    const t = await mk(manager, { assignee_id: emp1.userId });
+
+    expect((await send("PATCH", `/tasks/${t.id}`, { title: "إعداد التقرير" }, manager.headers)).statusCode).toBe(200); // same value
+    expect((await send("PATCH", `/tasks/${t.id}`, {}, manager.headers)).statusCode).toBe(200); // nothing at all
+    expect(await trail()).toHaveLength(1);
+
+    await send("PATCH", `/tasks/${t.id}`, { title: "عنوان جديد", assignee_id: emp2.userId, status: "in_progress" }, manager.headers);
+    await send("PATCH", `/tasks/${t.id}`, { status: "done" }, emp2.headers);
+
+    const rows = await trail();
+    expect(rows.map((r) => [r.action, r.entity_id, r.actor_id])).toEqual([
+      ["task.created", t.id, manager.userId],
+      ["task.updated", t.id, manager.userId],
+      ["task.updated", t.id, emp2.userId],
+    ]);
+    expect(rows[0].meta).toMatchObject({ project_id: pid, code: "TSK-001", assignee_id: emp1.userId });
+    expect(rows[1].meta.fields.sort()).toEqual(["assignee_id", "status", "title"]);
+    expect(rows[1].meta).toMatchObject({ project_id: pid, assignee_id: { from: emp1.userId, to: emp2.userId }, status: { from: "todo", to: "in_progress" } });
+    expect(JSON.stringify(rows[1].meta)).not.toContain("عنوان جديد"); // free text is never copied into the trail
+    expect(rows[2].meta).toMatchObject({ status: { from: "in_progress", to: "done" }, progress: { from: 0, to: 100 } });
+  });
+
+  it("a refused update writes nothing; a task made from a request names the request", async () => {
+    app = await testApp();
+    const { admin, manager, emp1, emp2 } = await team();
+    const t = await mk(manager, { assignee_id: emp1.userId });
+    expect((await send("PATCH", `/tasks/${t.id}`, { title: "x" }, emp2.headers)).statusCode).toBe(403);
+    expect((await send("PATCH", `/tasks/${t.id}`, { progress: 500 }, manager.headers)).statusCode).toBe(422);
+    expect(await trail()).toHaveLength(1);
+
+    const r = (await send("POST", "/requests", { title: "طلب", type: "t", project_id: pid }, manager.headers)).json().data;
+    expect((await send("POST", `/requests/${r.id}/approve`, {}, admin.headers)).statusCode).toBe(200);
+    const made = (await send("POST", `/requests/${r.id}/tasks`, {}, manager.headers)).json().data;
+    const last = (await trail()).at(-1);
+    expect([last.action, last.entity_id, last.actor_id]).toEqual(["task.created", made.id, manager.userId]);
+    expect(last.meta).toMatchObject({ request_id: r.id, project_id: pid });
+  });
+});

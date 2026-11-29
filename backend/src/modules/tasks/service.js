@@ -3,6 +3,7 @@ import { ValidationError, forbidden, notFound } from "../../lib/errors.js";
 import { applySearch, hasFilter, pageParams, paginate } from "../../lib/pagination.js";
 import { nextCode } from "../../lib/sequence.js";
 import { iso, nowIso } from "../../lib/time.js";
+import { writeAudit } from "../../lib/audit.js";
 import { activeMember } from "../auth/members.js";
 import { notifyUsers } from "../notifications/service.js";
 import { assertRowAccess, filterProject, resolveProjectField, scopeIds, visibleProjectIds } from "../projects/access.js";
@@ -108,6 +109,10 @@ export function createTaskService({ db }) {
       { organization_id: auth.organizationId, code, status: "todo", progress: 0, creator_id: auth.userId, created_at: now, updated_at: now, ...fields },
       ["id"],
     );
+    await writeAudit(trx, {
+      organizationId: auth.organizationId, actorId: auth.userId, action: "task.created", entityType: "task", entityId: id,
+      meta: { project_id: fields.project_id, code, assignee_id: fields.assignee_id ?? null, ...(fields.request_id ? { request_id: fields.request_id } : {}) },
+    });
     return { id, code };
   }
 
@@ -179,8 +184,17 @@ export function createTaskService({ db }) {
     }
 
     if (Object.keys(patch).length) {
+      const changed = Object.keys(patch).filter((k) => k !== "completed_at" && String(patch[k] ?? "") !== String(current[k] ?? ""));
       await db.transaction(async (trx) => {
         await trx("tasks").where({ id, organization_id: auth.organizationId }).update({ ...patch, updated_at: nowIso() });
+        if (changed.length) {
+          // field names only for free text; before/after for the fields that decide who does what and when
+          const meta = { project_id: current.project_id, fields: changed };
+          for (const k of ["status", "assignee_id", "priority", "progress", "due_date"]) {
+            if (changed.includes(k)) meta[k] = { from: current[k] ?? null, to: patch[k] ?? null };
+          }
+          await writeAudit(trx, { organizationId: auth.organizationId, actorId: auth.userId, action: "task.updated", entityType: "task", entityId: id, meta });
+        }
         if (patch.status !== undefined && current.request_id) await syncRequestProgress(trx, auth.organizationId, current.request_id, auth.userId);
       });
 

@@ -140,7 +140,7 @@ Activity `{ id, text, kind: created|reviewed|pending|rejected, created_at }` (ol
 | `POST /requests/{id}/attachments` *(multipart `file`)* | `requests.view` | any type, ≤ `MAX_UPLOAD_MB`, ≤ 20 per request → `201 { data: attachment }` |
 | `GET /requests/{id}/attachments/{aid}/download` | `requests.view` | |
 | `DELETE /requests/{id}/attachments/{aid}` · `DELETE /tasks/{id}/attachments/{aid}` | `requests.view` · `tasks.view` | `204`; removes the row and the stored file and writes an audit entry (`attachment.deleted`). Allowed for whoever attached it, a project supervisor, or full project access; another member `403`; outside the project / organization `404` |
-| `POST /requests/{id}/tasks` | `tasks.create` + `requests.view` | `201 { data: task }` pre-filled from the request; moves an approved request to `in_progress` |
+| `POST /requests/{id}/tasks` | `tasks.create` + `requests.view` | `201 { data: task }` pre-filled from the request; moves an approved request to `in_progress`; audit `task.created` (with `request_id`) |
 
 ```json
 // GET /requests/2 → 200
@@ -164,9 +164,9 @@ Task: `{ id, code, title, description, status, priority, department, type, assig
 | Endpoint | Permission | Notes |
 |---|---|---|
 | `GET /tasks?status&priority&department&assignee_id&search&page&per_page` | `tasks.view` | newest first |
-| `POST /tasks` | `tasks.create` | `{ title*, description, assignee_id, department, type, priority, due_date }` → `201 { data }`; assignee must be an active member (`422` on `assignee_id`); notifies the assignee |
+| `POST /tasks` | `tasks.create` | `{ title*, description, assignee_id, department, type, priority, due_date }` → `201 { data }`; assignee must be an active member (`422` on `assignee_id`); notifies the assignee; audit `task.created` |
 | `GET /tasks/{id}` | `tasks.view` | |
-| `PATCH /tasks/{id}` | `tasks.update`, **or** the assignee for `status`/`progress` only | any of `title, description, assignee_id, department, type, priority, due_date, status, progress (0-100 integer)`; `""`/`null` clear nullable fields; `status:"done"` ⇒ `progress:100` unless sent. → `200 { data }`; otherwise `403` |
+| `PATCH /tasks/{id}` | `tasks.update`, **or** the assignee for `status`/`progress` only | any of `title, description, assignee_id, department, type, priority, due_date, status, progress (0-100 integer)`; `""`/`null` clear nullable fields; `status:"done"` ⇒ `progress:100` unless sent. → `200 { data }`; otherwise `403`. A change that alters a stored value writes audit `task.updated` with `meta { project_id, fields[], status?/assignee_id?/priority?/progress?/due_date?: { from, to } }` (free text is never copied; a refused or no-op update writes nothing) |
 | `POST /tasks/{id}/comments` `{ body* }` | `tasks.view` | `201 { data: comment }` |
 | `POST /tasks/{id}/attachments` *(multipart `file`)* · `GET /tasks/{id}/attachments/{aid}/download` | `tasks.view` | as for requests |
 

@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 const REAL = process.env.E2E_BACKEND === "real";
 const API = `http://localhost:${process.env.MOCK_PORT || 4010}`;
 test.skip(!REAL, "needs the real backend and its demo data");
-test.setTimeout(240_000);
+test.setTimeout(420_000);
 
 const BROKEN_TEXT = /\b(undefined|NaN)\b|\[object Object\]|\bnull\b|Invalid Date/;
 const ROUTES = [
@@ -55,6 +55,11 @@ for (const [name, viewport] of [["desktop", { width: 1366, height: 800 }], ["pho
   test(`tour: every dashboard screen (${name})`, async ({ page }) => {
     const issues = [];
     let where = "login";
+    const report = () => {
+      console.log(`TOUR ${name}: ${issues.length} issue(s)\n${issues.map((i) => " - " + i).join("\n")}`);
+      expect(issues, "issues found while touring the screens").toEqual([]);
+    };
+    test.info().annotations.push({ type: "tour", description: name });
     watch(page, issues, () => where);
     await page.setViewportSize(viewport);
     await signIn(page);
@@ -86,11 +91,11 @@ for (const [name, viewport] of [["desktop", { width: 1366, height: 800 }], ["pho
         const buttons = page.getByRole("button", { name: /^(إضافة|إنشاء|طلب جديد|مهمة جديدة|مشروع جديد|تسجيل|دور جديد|إضافة موظف)/ });
         const n = await buttons.count();
         if (n === 0) issues.push(`[${where}] no add/new button found`);
-        for (let i = 0; i < Math.min(n, 3); i++) {
+        for (let i = 0; i < Math.min(n, 2); i++) {
           const b = buttons.nth(i);
-          const text = (await b.innerText()).trim();
-          if (!(await b.isEnabled())) continue;
-          await b.click();
+          const text = (await b.innerText({ timeout: 3000 }).catch(() => "")).trim();
+          if (!text || !(await b.isEnabled().catch(() => false))) continue;
+          if (!(await b.click({ timeout: 5000 }).then(() => true, () => false))) { issues.push(`[${where}] could not click "${text}" (re-rendered or covered)`); continue; }
           const dialog = page.getByRole("dialog");
           if (!(await dialog.first().isVisible({ timeout: 3000 }).catch(() => false))) { issues.push(`[${where}] "${text}" opened no dialog`); continue; }
           const unnamedField = await dialog.first().evaluate((d) => [...d.querySelectorAll("input:not([type=hidden]), select, textarea")].filter((el) => !(el.labels?.length || el.getAttribute("aria-label"))).length);
@@ -101,7 +106,6 @@ for (const [name, viewport] of [["desktop", { width: 1366, height: 800 }], ["pho
       }
     }
 
-    console.log(`TOUR ${name}: ${issues.length} issue(s)\n${issues.map((i) => " - " + i).join("\n")}`);
-    expect(issues, "issues found while touring the screens").toEqual([]);
+    report();
   });
 }

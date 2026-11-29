@@ -52,8 +52,8 @@ export default function Sidebar({ isOpen, onClose, collapsed = false, onToggleCo
 
       <aside className={`${styles.sidebarContainer} ${isOpen ? styles.open : ""} ${collapsed ? styles.collapsed : ""}`}>
         {/* زر إغلاق يظهر فقط في الجوال */}
-        <button className={styles.closeBtn} onClick={onClose}>
-          <X size={20} />
+        <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="إغلاق القائمة">
+          <X size={20} aria-hidden="true" />
         </button>
 
         <div className={styles.brand}>

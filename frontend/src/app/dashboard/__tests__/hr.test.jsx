@@ -137,7 +137,7 @@ describe("HR page", () => {
     renderWithProviders(<HrPage />);
     expect(await screen.findByText("جلال")).toBeInTheDocument();
     expect(screen.getByText("ينتهي قريباً", { selector: "span" })).toBeInTheDocument();
-    expect(screen.getByText("محدد المدة")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "محدد المدة" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /عقد جديد/ })).not.toBeInTheDocument();
   });
 });

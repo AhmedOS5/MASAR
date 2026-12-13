@@ -58,8 +58,8 @@
   --ds-line-strong: #cbd5e1;
   --ds-ink: #0f172a;
   --ds-ink-2: #334155;
-  --ds-muted: #64748b;
-  --ds-subtle: #94a3b8;
+  --ds-muted: #5b6b82; /* 4.5:1 or better on white, surface and surface-2 (WCAG AA) */
+  --ds-subtle: #5f6e84;
   --ds-ink-3: #475569;
   --ds-on-brand: #ffffff; /* text/icons on brand-coloured or dark fills */
   --ds-violet-bg: #f5f3ff; --ds-violet-fg: #6d28d9; --ds-violet-line: #ddd6fe; /* category accent (file types, charts) */

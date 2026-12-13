@@ -46,7 +46,7 @@
 .cardTitle { margin: 0; font-size: 14px; font-weight: 600; color: var(--ds-ink); }
 .cardTime { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ds-subtle); }
 .cardMessage { margin: 4px 0 0; font-size: 13px; line-height: 1.6; color: var(--ds-muted); }
-.cardAction { margin-top: 10px; }
+.cardAction { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
 .cardBtn {
   display: inline-flex;
   padding: 5px 12px;

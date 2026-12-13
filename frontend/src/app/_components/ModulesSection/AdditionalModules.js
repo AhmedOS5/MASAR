@@ -46,6 +46,10 @@ export default function AdditionalModules() {
             className={`${styles.toggleCard} ${toggles[mod.id] ? styles.activeRow : ""}`}
           >
             <button
+              type="button"
+              role="switch"
+              aria-checked={toggles[mod.id]}
+              aria-label={mod.name}
               className={`${styles.switch} ${toggles[mod.id] ? styles.switchOn : ""}`}
               onClick={() => handleToggle(mod.id)}
             >

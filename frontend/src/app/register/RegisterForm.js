@@ -279,12 +279,13 @@ export default function RegisterForm() {
 
         <div className={styles.formRow}>
           <div className={styles.inputGroup}>
-            <label>اسم المؤسسة</label>
+            <label htmlFor="reg-organizationName">اسم المؤسسة</label>
             <div
               className={`${styles.inputWrapper} ${fieldErrors.organizationName ? styles.inputError : ""}`}
             >
               <input
                 type="text"
+                id="reg-organizationName"
                 name="organizationName"
                 value={formData.organizationName}
                 onChange={handleChange}
@@ -298,12 +299,13 @@ export default function RegisterForm() {
             />
           </div>
           <div className={styles.inputGroup}>
-            <label>البريد الإلكتروني للمؤسسة</label>
+            <label htmlFor="reg-organizationEmail">البريد الإلكتروني للمؤسسة</label>
             <div
               className={`${styles.inputWrapper} ${fieldErrors.organizationEmail ? styles.inputError : ""}`}
             >
               <input
                 type="email"
+                id="reg-organizationEmail"
                 name="organizationEmail"
                 value={formData.organizationEmail}
                 onChange={handleChange}
@@ -321,11 +323,12 @@ export default function RegisterForm() {
 
         <div className={styles.formRow}>
           <div className={styles.inputGroup}>
-            <label>المنطقة</label>
+            <label htmlFor="reg-region">المنطقة</label>
             <div
               className={`${styles.inputWrapper} ${fieldErrors.region ? styles.inputError : ""}`}
             >
               <select
+                id="reg-region"
                 name="region"
                 value={formData.region}
                 onChange={handleChange}
@@ -342,12 +345,13 @@ export default function RegisterForm() {
             <FieldError fieldErrors={fieldErrors} fieldName="region" />
           </div>
           <div className={styles.inputGroup}>
-            <label>رقم الجوال</label>
+            <label htmlFor="reg-phone">رقم الجوال</label>
             <div
               className={`${styles.inputWrapper} ${fieldErrors.phone ? styles.inputError : ""}`}
             >
               <input
                 type="tel"
+                id="reg-phone"
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}
@@ -362,12 +366,13 @@ export default function RegisterForm() {
 
         <div className={styles.formRow}>
           <div className={styles.inputGroup}>
-            <label>كلمة المرور</label>
+            <label htmlFor="reg-password">كلمة المرور</label>
             <div
               className={`${styles.inputWrapper} ${fieldErrors.password ? styles.inputError : ""}`}
             >
               <input
                 type={showPassword ? "text" : "password"}
+                id="reg-password"
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
@@ -378,6 +383,8 @@ export default function RegisterForm() {
               <button
                 type="button"
                 className={styles.toggleVisibility}
+                aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                aria-pressed={showPassword}
                 onClick={() => setShowPassword(!showPassword)}
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -386,12 +393,13 @@ export default function RegisterForm() {
             <FieldError fieldErrors={fieldErrors} fieldName="password" />
           </div>
           <div className={styles.inputGroup}>
-            <label>تأكيد كلمة المرور</label>
+            <label htmlFor="reg-confirmPassword">تأكيد كلمة المرور</label>
             <div
               className={`${styles.inputWrapper} ${fieldErrors.confirmPassword ? styles.inputError : ""}`}
             >
               <input
                 type={showConfirmPassword ? "text" : "password"}
+                id="reg-confirmPassword"
                 name="confirmPassword"
                 value={formData.confirmPassword}
                 onChange={handleChange}
@@ -402,6 +410,8 @@ export default function RegisterForm() {
               <button
                 type="button"
                 className={styles.toggleVisibility}
+                aria-label={showConfirmPassword ? "إخفاء تأكيد كلمة المرور" : "إظهار تأكيد كلمة المرور"}
+                aria-pressed={showConfirmPassword}
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
               >
                 {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -413,12 +423,13 @@ export default function RegisterForm() {
 
         <div className={styles.formRow}>
           <div className={styles.inputGroup}>
-            <label>البريد الإلكتروني الشخصي</label>
+            <label htmlFor="reg-personalEmail">البريد الإلكتروني الشخصي</label>
             <div
               className={`${styles.inputWrapper} ${fieldErrors.personalEmail ? styles.inputError : ""}`}
             >
               <input
                 type="email"
+                id="reg-personalEmail"
                 name="personalEmail"
                 value={formData.personalEmail}
                 onChange={handleChange}
@@ -430,7 +441,7 @@ export default function RegisterForm() {
             <FieldError fieldErrors={fieldErrors} fieldName="personalEmail" />
           </div>
           <div className={styles.inputGroup}>
-            <label>نوع المنظمة</label>
+            <label htmlFor="reg-organizationType">نوع المنظمة</label>
             <div
               className={`${styles.inputWrapper} ${fieldErrors.organizationType ? styles.inputError : ""}`}
             >
@@ -440,6 +451,7 @@ export default function RegisterForm() {
                 value={formData.organizationType}
               />
               <select
+                id="reg-organizationType"
                 name="organizationType"
                 value={formData.organizationType}
                 disabled

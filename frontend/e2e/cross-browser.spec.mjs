@@ -9,7 +9,7 @@ test.skip(!REAL, "needs the real backend and its demo data");
 test.setTimeout(240_000);
 
 const SCREENS = [
-  ["/dashboard", "لوحة التحكم"],
+  ["/dashboard", null], // the heading text sits in the sidebar, which is a drawer on a phone
   ["/dashboard/projects", null],
   ["/dashboard/beneficiaries", null],
   ["/dashboard/field-ops", "العمليات الميدانية"],

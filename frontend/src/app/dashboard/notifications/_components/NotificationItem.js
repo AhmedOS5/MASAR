@@ -24,13 +24,9 @@ export default function NotificationItem({ notification, onRead }) {
   const { icon, className } = getTypeStyles();
 
   return (
-    <div
-      className={styles.notificationCard}
-      role="button"
-      tabIndex={0}
-      onClick={() => !isRead && onRead(id)}
-      onKeyDown={(e) => e.key === "Enter" && !isRead && onRead(id)}
-    >
+    // A card holding a link and a button cannot itself be a button (nested interactive controls): a click anywhere on
+    // it still marks it read for mouse users, while keyboard and screen-reader users get the real button below.
+    <article className={styles.notificationCard} onClick={() => !isRead && onRead(id)}>
       {!isRead && <div className={styles.unreadDot}></div>}
       
       <div className={`${styles.iconWrapper} ${className}`}>
@@ -47,14 +43,29 @@ export default function NotificationItem({ notification, onRead }) {
         </div>
         <p className={styles.cardMessage}>{message}</p>
         
-        {type === "task" && link && (
+        {((type === "task" && link) || !isRead) && (
           <div className={styles.cardAction}>
-            <Link href={link} className={styles.cardBtn} onClick={(e) => e.stopPropagation()}>
-              عرض المهمة
-            </Link>
+            {type === "task" && link && (
+              <Link href={link} className={styles.cardBtn} onClick={(e) => e.stopPropagation()}>
+                عرض المهمة
+              </Link>
+            )}
+            {!isRead && (
+              <button
+                type="button"
+                className={styles.cardBtn}
+                aria-label={`تحديد «${title}» كمقروء`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRead(id);
+                }}
+              >
+                تحديد كمقروء
+              </button>
+            )}
           </div>
         )}
       </div>
-    </div>
+    </article>
   );
 }

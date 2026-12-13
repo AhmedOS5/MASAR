@@ -9,16 +9,16 @@
 .tabActive { color: var(--brand-700); border-bottom-color: var(--brand-600); }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.card { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--ds-card); border: 1px solid var(--ds-line); border-radius: 12px; }
+.card { color: var(--ds-ink); display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--ds-card); border: 1px solid var(--ds-line); border-radius: 12px; }
 .cardWarn { border-color: #f59e0b; }
 .cardLabel { font-size: 13px; font-weight: 600; color: var(--ds-muted); }
 .cardValue { font-size: 24px; font-weight: 700; line-height: 1.2; color: var(--ds-ink); font-variant-numeric: tabular-nums; }
-.cardHint { font-size: 12px; color: var(--ds-subtle); }
+.cardHint { font-size: 12px; color: var(--ds-muted); }
 
-.section { display: grid; gap: 10px; padding: 16px; background: var(--ds-card); border: 1px solid var(--ds-line); border-radius: 12px; margin-bottom: 16px; }
+.section { color: var(--ds-ink); display: grid; gap: 10px; padding: 16px; background: var(--ds-card); border: 1px solid var(--ds-line); border-radius: 12px; margin-bottom: 16px; }
 .sectionTitle { margin: 0; font-size: 15px; font-weight: 700; color: var(--ds-ink); }
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.listItem { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--ds-line); }
+.listItem { color: var(--ds-ink); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--ds-line); }
 .listItem:last-child { border-bottom: none; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

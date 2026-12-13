@@ -69,7 +69,7 @@ export default function Navbar() {
         <div className={styles.navWrapper}>
           {/* 1. أقصى اليمين: الشعار */}
           <div className={styles.logoContainer}>
-            <Link href={"/"} className={styles.logoLink}>
+            <Link href={"/"} className={styles.logoLink} aria-label="مسار — الصفحة الرئيسية">
               <Logo width={130} height={130} />
             </Link>
           </div>

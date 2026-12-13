@@ -40,7 +40,7 @@ describe("demo seed", () => {
     expect((await list("/employees")).data.map((e) => e.name)).toEqual(["ليلى المحمود", "جلال العمر", "منى سالم", "هالة", "سلمى", "داليا"]);
     expect((await list("/roles")).data.map((r) => r.title)).toEqual(["مديرة النظام", "باحث ميداني", "مدير عمليات", "مسؤول المتابعة والتقييم"]);
     expect((await list("/notifications")).meta).toMatchObject({ total: 3, unread_count: 2 });
-    expect((await list("/units")).data.map((u) => [u.id, u.status])).toEqual([[1, "active"], [2, "inactive"], [3, "in_development"], [4, "active"]]);
+    expect((await list("/units")).data.map((u) => [u.id, u.status])).toEqual([[1, "active"], [2, "active"], [3, "active"], [4, "active"]]);
     expect((await list("/options")).data).toMatchObject({ projects: ["مشروع ألف", "مشروع باء"], periods: ["Q1 2026", "Q2 2026"], departments: ["العمليات", "المالية", "الموارد البشرية"] });
     expect((await list("/reports/summary")).data.total_reports).toBe(1);
 

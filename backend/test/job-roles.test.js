@@ -67,7 +67,12 @@ describe("the catalog (pure, deterministic)", () => {
     // finance does not see beneficiaries' personal data; the field/MEAL officer and the manager do
     expect(defaultRoleFor("finance").permissions).not.toContain("beneficiaries.view");
     expect(defaultRoleFor("meal").permissions).toEqual(expect.arrayContaining(["beneficiaries.view", "beneficiaries.edit", "reports.manage"]));
-    expect(defaultRoleFor("employee").edit).toEqual(["requests.create", "files.upload"]);
+    expect(defaultRoleFor("employee").edit).toEqual(["requests.create", "files.upload", "leave.create"]);
+    // everyone can ask for leave and see their own balance; only the manager approves; nobody but an admin manages contracts
+    for (const c of JOB_CATEGORIES) expect(c.permissions, c.key).toEqual(expect.arrayContaining(["leave.view", "leave.create"]));
+    expect(defaultRoleFor("manager").edit).toContain("leave.approve");
+    expect(defaultRoleFor("meal").permissions).not.toContain("leave.approve");
+    expect(defaultRoleFor("finance").permissions).not.toContain("hr.view");
     expect(new Set(JOB_CATEGORIES.map((c) => c.role_title)).size).toBe(JOB_CATEGORIES.length);
     expect(defaultRoleFor("finance").role_title).toBe("مسؤول مالي");
     expect(defaultRoleFor("nope")).toBeUndefined();

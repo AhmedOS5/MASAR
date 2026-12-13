@@ -28,6 +28,13 @@ export const PERMISSIONS = [
   { key: "beneficiaries.edit", label: "إضافة المستفيدين وتعديل بياناتهم" },
   { key: "beneficiaries.archive", label: "أرشفة المستفيدين واسترجاعهم" },
   { key: "beneficiaries.delete", label: "حذف المستفيدين نهائياً" },
+  { key: "field_ops.view", label: "عرض العمليات الميدانية" },
+  { key: "field_ops.manage", label: "إدارة التوزيعات والمخزون" },
+  { key: "hr.view", label: "عرض العقود وإجازات الجميع" },
+  { key: "hr.manage", label: "إدارة العقود وأنواع الإجازات" },
+  { key: "leave.view", label: "عرض إجازاتي ورصيدي" },
+  { key: "leave.create", label: "تقديم طلب إجازة" },
+  { key: "leave.approve", label: "اعتماد طلبات الإجازة أو رفضها" },
 ];
 
 export const PERMISSION_KEYS = new Set(PERMISSIONS.map((p) => p.key));

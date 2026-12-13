@@ -7,16 +7,17 @@
 //   meal      متابعة وتقييم / ميداني     employee  موظف
 //
 // Rules of the catalog:
-//  * a package never holds `roles.manage`, `settings.manage`, `employees.manage`, `units.manage`, `projects.manage` or
-//    `beneficiaries.delete` — organization administration (creating projects / building their teams) and the permanent
-//    deletion of beneficiaries stay with the system admin, who may grant them to a custom role;
+//  * a package never holds `roles.manage`, `settings.manage`, `employees.manage`, `units.manage`, `projects.manage`,
+//    `beneficiaries.delete` or `hr.manage` — organization administration (creating projects / building their teams), the
+//    permanent deletion of beneficiaries and the management of contracts and leave types stay with the system admin, who may
+//    grant them to a custom role;
 //  * `view` holds only `*.view` keys, `edit` only the others;
 //  * a title is matched to a category in the order below, most specific first ("مدير مالي" is finance, not manager);
 //    an unrecognised title falls back to the least-privileged category, `employee`.
 // The package says WHAT a person may do; project membership (projects module) says WHERE.
 import { PERMISSION_KEYS } from "../auth/permissions.js";
 
-export const ADMIN_ONLY = ["roles.manage", "settings.manage", "employees.manage", "units.manage", "projects.manage", "beneficiaries.delete"];
+export const ADMIN_ONLY = ["roles.manage", "settings.manage", "employees.manage", "units.manage", "projects.manage", "beneficiaries.delete", "hr.manage"];
 
 const category = (c) => ({ ...c, permissions: [...c.view, ...c.edit] });
 
@@ -25,8 +26,8 @@ export const JOB_CATEGORIES = [
     key: "manager",
     label: "الإدارة والإشراف على المشاريع",
     role_title: "مدير",
-    view: ["requests.view", "tasks.view", "employees.view", "roles.view", "files.view", "reports.view", "units.view", "meal.view", "projects.view", "beneficiaries.view"],
-    edit: ["requests.create", "requests.approve", "tasks.create", "tasks.update", "files.upload", "reports.manage", "beneficiaries.edit", "beneficiaries.archive"],
+    view: ["requests.view", "tasks.view", "employees.view", "roles.view", "files.view", "reports.view", "units.view", "meal.view", "projects.view", "beneficiaries.view", "field_ops.view", "hr.view", "leave.view"],
+    edit: ["requests.create", "requests.approve", "tasks.create", "tasks.update", "files.upload", "reports.manage", "beneficiaries.edit", "beneficiaries.archive", "field_ops.manage", "leave.create", "leave.approve"],
     ar: ["مدير", "رئيس", "مشرف"],
     en: ["manager", "director", "executive", "supervisor", "chief", "president", "head"],
   }),
@@ -34,8 +35,8 @@ export const JOB_CATEGORIES = [
     key: "meal",
     label: "المتابعة والتقييم والعمل الميداني",
     role_title: "مسؤول متابعة وتقييم",
-    view: ["requests.view", "tasks.view", "files.view", "reports.view", "units.view", "meal.view", "projects.view", "beneficiaries.view"],
-    edit: ["requests.create", "tasks.create", "tasks.update", "files.upload", "reports.manage", "meal.manage", "beneficiaries.edit", "beneficiaries.archive"],
+    view: ["requests.view", "tasks.view", "files.view", "reports.view", "units.view", "meal.view", "projects.view", "beneficiaries.view", "field_ops.view", "leave.view"],
+    edit: ["requests.create", "tasks.create", "tasks.update", "files.upload", "reports.manage", "meal.manage", "beneficiaries.edit", "beneficiaries.archive", "field_ops.manage", "leave.create"],
     ar: ["متابعه", "تقييم", "ميدان", "باحث", "رصد"],
     en: ["m&e", "meal", "monitoring", "evaluation", "field", "researcher"],
   }),
@@ -43,8 +44,8 @@ export const JOB_CATEGORIES = [
     key: "finance",
     label: "المالية",
     role_title: "مسؤول مالي",
-    view: ["requests.view", "tasks.view", "files.view", "reports.view", "units.view", "projects.view"],
-    edit: ["requests.create", "requests.approve", "files.upload", "reports.manage"],
+    view: ["requests.view", "tasks.view", "files.view", "reports.view", "units.view", "projects.view", "leave.view"],
+    edit: ["requests.create", "requests.approve", "files.upload", "reports.manage", "leave.create"],
     ar: ["مالي", "محاسب", "صراف", "امين صندوق"],
     en: ["finance", "financial", "accountant", "accounting", "treasurer", "bookkeeper"],
   }),
@@ -52,8 +53,8 @@ export const JOB_CATEGORIES = [
     key: "employee",
     label: "موظف",
     role_title: "موظف",
-    view: ["requests.view", "tasks.view", "files.view", "reports.view", "units.view", "projects.view"],
-    edit: ["requests.create", "files.upload"],
+    view: ["requests.view", "tasks.view", "files.view", "reports.view", "units.view", "projects.view", "leave.view"],
+    edit: ["requests.create", "files.upload", "leave.create"],
     ar: [],
     en: [],
   }),

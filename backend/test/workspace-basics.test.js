@@ -102,7 +102,7 @@ describe("units", () => {
     expect(data.map((u) => [u.id, u.status, u.tier])).toEqual([
       [1, "active", "core"],
       [2, "active", "core"],
-      [3, "in_development", "optional"],
+      [3, "active", "core"],
       [4, "inactive", "optional"],
     ]);
     expect(data[0]).toMatchObject({ title: "المتابعة والتقييم", icon: "bar-chart", href: "/dashboard/meal", screens_count: 5, roles_count: 2 });
@@ -137,6 +137,7 @@ describe("units", () => {
   it("rejects: in-development unit (422), unknown/non-numeric id (404), bad body (422)", async () => {
     app = await testApp();
     const a = await signedInAdmin(app);
+    await app.db("units").where({ id: 3 }).update({ availability: "in_development" }); // the catalog may hold units that are not built yet
     const dev = await send("PATCH", "/units/3", { enabled: true }, a.headers);
     expect(dev.statusCode).toBe(422);
     expect(dev.json().message).toMatch(/قيد التطوير/);
@@ -244,7 +245,7 @@ describe("GET /dashboard/summary", () => {
     expect(data.weekly_activity).toHaveLength(7);
     expect(data.weekly_activity.at(-1).date).toBe(new Date().toISOString().slice(0, 10));
     expect(data.weekly_activity.every((d) => d.requests === 0 && d.tasks === 0)).toBe(true);
-    expect(data.active_units.map((u) => u.title)).toEqual(["المتابعة والتقييم", "العمليات الميدانية"]);
+    expect(data.active_units.map((u) => u.title)).toEqual(["المتابعة والتقييم", "العمليات الميدانية", "الموارد البشرية"]);
     expect(data).toMatchObject({ pending_approvals: [], recent_requests: [], open_tasks: [] });
   });
 
@@ -355,7 +356,7 @@ describe("GET /dashboard/summary", () => {
     app = await testApp();
     const a = await signedInAdmin(app);
     await send("PATCH", "/units/1", { enabled: false }, a.headers);
-    expect((await get("/dashboard/summary", a.headers)).json().data.active_units.map((u) => u.id)).toEqual([2]);
+    expect((await get("/dashboard/summary", a.headers)).json().data.active_units.map((u) => u.id)).toEqual([2, 3]);
     const n = await newcomer(app, { admin_email: "n@new.org", organization_name: "N" });
     expect((await get("/dashboard/summary")).statusCode).toBe(401);
     expect((await get("/dashboard/summary", n.headers)).statusCode).toBe(403);

@@ -11,6 +11,8 @@
 // with a published password.
 import { hashPassword } from "../lib/password.js";
 import { nowIso } from "../lib/time.js";
+import { nextCode } from "../lib/sequence.js";
+import { workingDays } from "../modules/hr/leave-days.js";
 import { provisionOrganization } from "../modules/organizations/provisioning.js";
 import { indicatorStatus } from "../modules/meal/indicators-core.js";
 import fs from "node:fs";
@@ -34,6 +36,7 @@ const OPTIONS = {
 // Children before parents. Global reference data (units, built-in report templates) is kept.
 const RESETTABLE = [
   "indicator_updates", "attachments", "notifications", "request_activities", "request_comments", "task_comments", "tasks", "requests",
+  "stock_movements", "distribution_recipients", "distributions", "stock_items", "leave_requests", "leave_types", "employment_contracts",
   "files", "folders", "reports", "beneficiaries", "project_members", "projects", "meal_reports", "field_records", "indicators", "complaints", "org_units", "options", "counters",
   "auth_tokens", "role_permissions", "users", "roles", "organization_profiles", "organizations",
 ];
@@ -175,10 +178,69 @@ export async function seedDemo(db, { storage, scryptLogN = 15 } = {}) {
       { organization_id: org, user_id: admin, title: "مهمة بانتظارك", message: "أُسندت إليك مهمة جديدة.", type: "task", is_read: false, link: "/dashboard/tasks/1", created_at: ago(0.002) },
       { organization_id: org, user_id: admin, title: "تنبيه", message: "يرجى مراجعة الطلبات المعلقة.", type: "alert", is_read: true, created_at: ago(0.001) },
     ]);
-    await trx("org_units").insert([
-      { organization_id: org, unit_id: 2, enabled: false }, // «العمليات الميدانية» starts switched off
-      { organization_id: org, unit_id: 4, enabled: true }, // «المستفيدون» is on, so the directory can be shown
-    ]);
+    await trx("org_units").insert({ organization_id: org, unit_id: 4, enabled: true }); // «المستفيدون» is optional: on here, so the directory can be shown
+
+    // ------------------------------------------------------------ beneficiaries, field operations and HR (units 2, 3 and 4)
+    const day = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const NAMES = [
+      ["أمل خليل", "female", "غزة", 6], ["سعيد النجار", "male", "رفح", 8], ["منى أبو عودة", "female", "غزة", 5], ["خالد الشاعر", "male", "خان يونس", 7],
+      ["هدى المصري", "female", "غزة", 4], ["يوسف حمدان", "male", "رفح", 9], ["ريم الكحلوت", "female", "خان يونس", 3], ["عمر البلبيسي", "male", "غزة", 6],
+    ];
+    const beneficiaryIds = [];
+    for (const [i, [full_name, gender, region, household_size]] of NAMES.entries()) {
+      const code = await nextCode(trx, org, "beneficiary", "BEN", { pad: 4 });
+      const [{ id }] = await trx("beneficiaries").insert(
+        { organization_id: org, project_id: i < 6 ? alef : baa, code, full_name, gender, region, household_size, national_id: `40${String(1000000 + i * 137)}`, phone: `059900${String(1000 + i)}`, status: "active", created_by: admin },
+        ["id"],
+      );
+      beneficiaryIds.push(id);
+    }
+
+    const stock = async (project_id, name, unit, min_level, received) => {
+      const [{ id }] = await trx("stock_items").insert({ organization_id: org, project_id, name, unit, min_level, created_by: admin }, ["id"]);
+      await trx("stock_movements").insert({ organization_id: org, stock_item_id: id, kind: "in", delta: received, note: "استلام من المورّد", created_by: admin, created_at: ago(14) });
+      return id;
+    };
+    const parcels = await stock(alef, "طرد غذائي", "طرد", 20, 200);
+    await stock(alef, "بطانية", "قطعة", 30, 120);
+    await stock(baa, "مستلزمات نظافة", "حقيبة", 40, 35); // below its minimum: shows as low stock
+
+    const distribution = async (project_id, title, aid_type, region, scheduled_date, status, perRecipient, recipients) => {
+      const code = await nextCode(trx, org, "distribution", "DST", { pad: 4 });
+      const [{ id }] = await trx("distributions").insert(
+        { organization_id: org, project_id, code, title, aid_type, region, location: "مركز التوزيع", scheduled_date, status, planned_count: recipients.length, quantity_per_recipient: perRecipient, stock_item_id: parcels, created_by: admin, completed_at: status === "completed" ? ago(7) : null },
+        ["id"],
+      );
+      for (const [beneficiary_id, state] of recipients) {
+        const [{ id: rid }] = await trx("distribution_recipients").insert(
+          { organization_id: org, distribution_id: id, beneficiary_id, status: state, quantity: state === "received" ? perRecipient : 0, received_at: state === "received" ? ago(7) : null, recorded_by: state === "pending" ? null : admin },
+          ["id"],
+        );
+        if (state === "received") await trx("stock_movements").insert({ organization_id: org, stock_item_id: parcels, kind: "out", delta: -perRecipient, distribution_id: id, recipient_id: rid, note: code, created_by: admin, created_at: ago(7) });
+      }
+    };
+    const B = beneficiaryIds;
+    await distribution(alef, "توزيع الطرود الغذائية — الدفعة الأولى", "طرود غذائية", "غزة", day(-7), "completed", 2, [[B[0], "received"], [B[1], "received"], [B[2], "received"], [B[3], "absent"], [B[4], "received"]]);
+    await distribution(alef, "توزيع الطرود الغذائية — الدفعة الثانية", "طرود غذائية", "رفح", day(0), "in_progress", 2, [[B[0], "received"], [B[1], "pending"], [B[5], "pending"]]);
+    await distribution(baa, "توزيع مستلزمات النظافة", "مستلزمات نظافة", "خان يونس", day(6), "planned", 1, [[B[6], "pending"], [B[7], "pending"]]);
+
+    const contract = (user_id, contract_type, start, end, position, project_id = null) =>
+      trx("employment_contracts").insert({ organization_id: org, user_id, contract_type, start_date: day(start), end_date: end === null ? null : day(end), position, project_id, created_by: admin });
+    await contract(admin, "permanent", -900, null, "مديرة النظام");
+    await contract(jalal, "fixed_term", -300, 25, "باحث ميداني"); // ends soon
+    await contract(hala, "project_funded", -200, 160, "مسؤولة متابعة وتقييم", alef);
+    await contract(salma, "consultant", -50, 40, "مستشارة تقييم"); // ends soon
+    // «داليا» has no contract: the overview lists her
+
+    const [annual, sick] = (await trx("leave_types").insert(
+      [{ name: "إجازة سنوية", days_per_year: 14, sort_order: 0 }, { name: "إجازة مرضية", days_per_year: 14, sort_order: 1 }, { name: "إجازة طارئة", days_per_year: 3, sort_order: 2 }, { name: "إجازة بدون راتب", days_per_year: null, sort_order: 3 }].map((t) => ({ organization_id: org, ...t })),
+      ["id"],
+    )).map((r) => r.id);
+    const leave = (user_id, leave_type_id, from, to, status, reason) =>
+      trx("leave_requests").insert({ organization_id: org, user_id, leave_type_id, start_date: day(from), end_date: day(to), days: workingDays(day(from), day(to)) || 1, status, reason, decided_by: status === "pending" ? null : admin, decided_at: status === "pending" ? null : ago(3) });
+    await leave(salma, annual, -1, 3, "approved", "إجازة عائلية"); // on leave today
+    await leave(hala, sick, -20, -18, "approved", "وعكة صحية");
+    await leave(jalal, annual, 7, 9, "pending", "سفر"); // waiting for the admin
 
     const folderIds = await trx("folders").insert(
       [{ project_id: alef, name: "التقارير الميدانية" }, { project_id: alef, name: "الوثائق الرسمية" }].map((f) => ({ organization_id: org, ...f })),

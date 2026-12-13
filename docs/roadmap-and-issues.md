@@ -1,6 +1,6 @@
 # Roadmap, fixed issues & operational status
 
-_Last verified: 2026-11-18 for lint, the frontend suite and the backend suite; the end-to-end rows were last run on 2026-11-16 (before projects were made mandatory and MEAL was moved into projects) and have not been re-run since — treat their counts as historical._
+_Last verified: 2026-12-13 on branch `design/ui-completion` by GitHub Actions (workflows `CI` and `E2E`): lint, build, the frontend suite, the backend suite on SQLite **and** PostgreSQL 17, and the real-backend end-to-end suite in four browser engines. The mock-backend rows are older (2026-11-16) and were not re-run._
 _Update 2026-11-16: the table below was re-run (counts in the "Result" column are current). Added since: volunteer count removed from the
 organization profile (migration `…08`), job-title → role auto-assignment with manual override and an audit log (migration `…09`,
 [api-contracts §8b](./api-contracts.md)), and [user-journeys.md](./user-journeys.md) with the UI gaps found._
@@ -10,9 +10,9 @@ organization profile (migration `…08`), job-title → role auto-assignment wit
 |---|---|---|
 | Lint | `cd frontend && npm run lint` | **2 errors**, both `react-hooks/set-state-in-effect`: `dashboard/layout.js` (sidebar collapse) and `components/ui/ThemeToggle.js`; 0 warnings (`backend/` is a separate package with its own tooling) |
 | Production build | `npm run build` / `build:e2e` | passes (last run 2026-11-15); route table shows `ƒ Proxy (Middleware)` (guard active) and the new `/set-password` |
-| Frontend unit + component + integrity | `npm test` | **446 / 446** in 29 files (2026-11-18) |
-| Backend unit + integration | `cd backend && npm test` | **499 / 499** in 20 files (in-memory SQLite, 2026-11-18); the same 499 pass on PostgreSQL 17 (2026-11-17) |
-| HTTP end-to-end vs **backend** (real prod server) | `npm run e2e:real` (part 1) | **144 / 144** on 2026-11-29 (GitHub Actions, workflow `E2E`) |
+| Frontend unit + component + integrity | `npm test` | **497 / 497** in 37 files (2026-12-13, CI) |
+| Backend unit + integration | `cd backend && npm test` | **556 / 556** in 25 files on SQLite **and** on PostgreSQL 17 (2026-12-13, CI jobs run both) |
+| HTTP end-to-end vs **backend** (real prod server) | `npm run e2e:real` (part 1) | **149 / 149** on 2026-12-13 (GitHub Actions, workflow `E2E`), including the Content-Security-Policy checks |
 | HTTP end-to-end vs the **mock** | `npm run e2e` (part 1) | 139 / 139 on 2026-11-16 (the 4 real-only checks — client address, operator 403 — are skipped; not re-run since) |
 | Browser end-to-end vs **backend** (Chromium, Playwright 1.56) | `npm run e2e:real` (part 2) | **40 / 40** on 2026-11-29 (+ `e2e/tour.spec.mjs`: every dashboard screen on desktop and a 390 px phone — no console errors, failed API calls, broken text or horizontal overflow; the operator-console journey runs on the mock only) |
 | Browser end-to-end vs the mock | `npm run e2e` (part 2) | 41 / 41 on 2026-11-16 (not re-run since) |
@@ -24,9 +24,9 @@ organization profile (migration `…08`), job-title → role auto-assignment wit
 Verified by inspecting the pre-rendered HTML (no date any more) and by `src/components/ui/__tests__/hydration.test.jsx`, which
 pre-renders on one day, hydrates on another and fails for the old approach.
 
-**PostgreSQL:** the backend suite (499 tests) passes on PostgreSQL 17 (`TEST_DATABASE_URL=… npm test`); the real e2e against PostgreSQL has not been run.
+**PostgreSQL:** the backend suite passes on PostgreSQL 17 in CI (`TEST_DATABASE_URL=… npm test`); the real e2e still runs against SQLite.
 Run the frontend and backend suites one after the other: started together on a busy machine, some frontend tests time out.
-**Not verified:** backend in CI · Firefox/Safari/mobile · Lighthouse.
+**Not verified:** the mock-backend e2e (older) · a real production deployment (network, hosting) · Lighthouse (the performance numbers in §5 come from the browser's own APIs on a local server).
 
 **How the real-backend e2e differs from the mock run:** the mock fabricates some figures (dashboard `91/79/12`, MEAL `71.4%`,
 "نساء — 55%", reports `301`/`+24%`), uses `R-n` request ids, accepts any file as a PDF and any verification signature. The real API
@@ -71,6 +71,11 @@ as a user reads it from their inbox. The mock accepts a fixed code (`123456`) bu
 | 33 | A request could be approved by its own author, and work could exist outside any project | **Separation of duties:** `approve`/`reject` of your own request → `403` (the UI hides the buttons and says why). **Mandatory project:** `project_id` is required on requests, tasks, folders and reports and every file goes into a folder (migration `…11`: deletes rows without a project, `NOT NULL` + `ON DELETE CASCADE`; the default folders of a new organization are gone); forms ask for the project, the assignee list is the project's team | backend 498 tests (projects-scope, requests, tasks, files-reports, migration round-trip), frontend 446 tests, e2e mock + real |
 | 34 | MEAL data (indicators, complaints, field records, MEAL reports) referred to a project by free text | `project_id` NOT NULL on the four tables (migration `…12`: names became real projects, text column dropped); everything MEAL is scoped to the caller's projects; forms pick a project, indicator picker follows it; found and fixed on PostgreSQL: `/meal/activity` ordering and `wipeData` deleting the built-in report templates | backend 499 tests on SQLite **and** PostgreSQL, frontend 446, e2e |
 | 35 | Beneficiaries could only be seen project by project, with no way to archive or delete one | **Beneficiaries unit** (optional, off by default, migration `…13`): organization-wide directory with search, project/status/gender/region/archive filters and pagination; archive/restore (`beneficiaries.archive`) and permanent delete (`beneficiaries.delete`, in no job package); sidebar link only when the unit is on; audited, no personal data in the audit trail | `beneficiaries-unit.test.js`, `beneficiaries.test.jsx` |
+| 36 | The product listed field operations as "coming soon" | **Field operations unit** (on by default, migration `…14`): distributions with a recipient list (received / absent / pending), stock ledger that never goes negative, project-scoped, audited, with an overview and low-stock alert; screens under `/dashboard/field-ops` | `field-ops.test.js`, `field-ops.test.jsx`, e2e tour |
+| 37 | Human resources was "in development" and could not be switched on | **HR unit** (on by default, same migration): contracts with expiry alerts and no-overlap rule, leave types, requests counted in working days (Fri/Sat weekend), approval with separation of duties, balances, overview; screens under `/dashboard/hr` | `hr.test.js`, `hr.test.jsx`, e2e tour |
+| 38 | No Content-Security-Policy (Next injects inline scripts) | Nonce-based CSP built per request in `proxy.js` (`lib/csp.js`): `script-src 'self' 'nonce-…' 'strict-dynamic'`, no `unsafe-eval` in production, `object-src 'none'`, `frame-ancestors 'none'`; the root layout reads the nonce for the theme boot script; pages now render per request | `proxy.test.js`, e2e HTTP check (header, fresh nonce, every inline script carries it), tour with **0** console errors in Chromium (a violation would show there) |
+| 39 | Accessibility had never been audited | axe-core (WCAG 2.0–2.2 A/AA) over the public pages and every screen, light and dark, in CI. First run found: unnamed switches / logo link / password toggles, unlabelled selects on the register form (labels now bound to controls), contrast of muted text (tokens darkened to ≥ 4.5:1), a list text colour that was nearly white on white (`kit.module.css`), notification cards that nested a link inside `role="button"`. Dialogs now trap and restore keyboard focus | `a11y.spec.mjs` (0 serious/critical), `dialog-focus.test.jsx` |
+| 40 | Only Chromium was ever run | Firefox, WebKit and two phone profiles (Pixel 7, iPhone 14) run a sign-in + navigation journey (`cross-browser.spec.mjs`); the harness sets `COOKIE_SECURE=false` because WebKit does not keep Secure cookies on plain http://localhost | e2e |
 | 30 | Operator review dialog had two buttons named «إغلاق» (header ×, footer) | the × is now «إغلاق النافذة» | operator e2e |
 
 ## 3. Remaining work (priority order)
@@ -97,11 +102,11 @@ Done: the AI assistant was removed (issue 12), volunteers removed everywhere (is
 **Should do**
 7. CI: run `npm test` (in `frontend/`), `cd backend && npm test` (Node 22+) and the e2e jobs in `.github/workflows/*.yml` (they currently run lint + build of `frontend/` on Node 20). **Vercel:** set the project's *Root Directory* to `frontend` (the staging workflow runs the Vercel CLI from the repo root).
 8. ~~"Log out everywhere"~~ — done on `design/ui-completion` (`POST /auth/logout-all`, a panel on «حسابي»). Token refresh is still open (tokens are server-side and revocable, so it is optional); shared store for the per-identity rate limits when running several backend instances.
-9. Security headers: `X-Frame-Options`, `Referrer-Policy`, `X-Content-Type-Options`, `Permissions-Policy` and HSTS are **done** in `next.config.mjs`; a **CSP** is still open (it needs a per-request nonce set in `proxy.js`, because Next injects inline scripts).
+9. Security headers: `X-Frame-Options`, `Referrer-Policy`, `X-Content-Type-Options`, `Permissions-Policy` and HSTS are **done** in `next.config.mjs`, and the **CSP** is done in `proxy.js` (issue 38). `style-src` still allows `'unsafe-inline'` (style attributes are used throughout); moving to nonce styles would mean removing every `style=""`.
 10. ~~Decide on separation of duties for request approval~~ — **done** (issue 33): nobody decides a request they submitted.
 11. MEAL report as a real **PDF** (today an HTML document). ~~Delete endpoints for files/reports/attachments/folders~~ — **done** on the `design/ui-completion` branch (`DELETE /files/{id}`, `/files/folders/{id}`, `/reports/{id}`, `/requests|tasks/{id}/attachments/{aid}`; confirmation dialog in the UI; audited) — pending the CI run.
-12. Audit trail now also covers file/folder/report/attachment deletion, request decisions, role changes, sign-out-everywhere and tasks (`task.created`, `task.updated` with from → to for status/assignee/priority/progress/due date); comments, projects and MEAL writes are still open. Accessibility audit (labels are fixed on new forms; landing page and some icon buttons not audited); keyboard/focus handling in modals.
-13. Cross-browser (Firefox/Safari) and mobile QA; performance budget (Lighthouse) — not measured.
+12. (Accessibility audit and modal focus handling: done, issue 39.) Audit trail now also covers file/folder/report/attachment deletion, request decisions, role changes, sign-out-everywhere and tasks (`task.created`, `task.updated` with from → to for status/assignee/priority/progress/due date); comments, projects and MEAL writes are still open. Accessibility audit (labels are fixed on new forms; landing page and some icon buttons not audited); keyboard/focus handling in modals.
+13. ~~Cross-browser and mobile QA; performance~~ — done in CI (issues 39–40, §5). Real-device testing (an actual iPhone or Android phone) and Lighthouse on the deployed site are still open.
 14. ~~Remove unused dependency `react-icons`~~ — done on `design/ui-completion`; consider TypeScript + zod schemas mirroring the API.
 
 **Nice to have**
@@ -110,9 +115,25 @@ Done: the AI assistant was removed (issue 12), volunteers removed everywhere (is
 ## 4. Known limitations / decisions
 * The legacy mock API (`scripts/mock-backend.mjs`) is kept only for UI-only demos and the default `npm run e2e`; it fabricates some
   figures and is more permissive than the backend (see §1). The real backend is the reference for behavior.
-* The built-in unit catalog has three units; only MEAL has screens (field operations is toggleable but empty, HR is "in development").
+* The built-in unit catalog has four units; MEAL, field operations and HR are on by default and have screens, Beneficiaries is optional and off by default. Leave days assume a Friday/Saturday weekend and no public holidays; there is no payroll and no attendance clocking.
 * Removed UI with no defined backend meaning: "إعدادات التصنيف" (complaint categories) button.
 * Side-panel buttons ("عرض التحليل", "مراجعة المطلوب" …) apply a list filter rather than opening new screens.
 * The status cookie is a UX hint; a forged cookie without a token grants nothing (tested).
 * Node 24 + Playwright < 1.56 hangs on this machine; use ≥ 1.56.
 * If your `npm run dev` was running while files were rebuilt, restart it and add `.env.local`.
+
+## 5. Performance, measured (2026-12-13, GitHub Actions runner, production build, real backend, local server)
+Browser APIs (navigation timing, paint, LCP, layout shift, compressed script bytes) via `e2e/perf.spec.mjs`. These are laboratory numbers without network latency;
+they show that nothing on the pages is heavy, not what a user on a phone network will see.
+
+| Screen | Desktop LCP | Phone profile (4× slower CPU) LCP | Layout shift | Scripts (compressed) |
+|---|---|---|---|---|
+| Login | 176 ms | 384 ms | 0 | 208 KB |
+| Dashboard | 156 ms | 308 ms | 0 | 225 KB |
+| Projects | 104 ms | 476 ms | 0 | 224 KB |
+| Beneficiaries | 108 ms | 420 ms | 0 | 227 KB |
+| Field operations | 96 ms | 480 ms | 0 | 230 KB |
+| Human resources | 100 ms | 272 ms | 0 | 229 KB |
+| Units | 100 ms | 312 ms | 0 | 225 KB |
+
+Budgets enforced by the test: LCP ≤ 4 s desktop / 6.5 s phone profile, layout shift ≤ 0.1, first byte ≤ 1.2 s / 1.5 s, scripts ≤ 600 KB.

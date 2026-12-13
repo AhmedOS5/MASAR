@@ -28,12 +28,14 @@ test("sign in and use the main screens", async ({ page }, info) => {
   });
 
   await fetch(`${API}/__control/reset`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-  await page.goto("/login");
+  await page.goto("/login", { waitUntil: "networkidle" }); // wait for hydration: a tap before it does nothing
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await page.getByLabel("البريد الإلكتروني").fill("admin@org.org");
-  await page.getByLabel("كلمة المرور").fill("Passw0rd!");
-  await page.getByRole("button", { name: /دخول الآن/ }).click();
-  await page.waitForURL("**/dashboard");
+  await expect(async () => {
+    await page.getByLabel("البريد الإلكتروني").fill("admin@org.org");
+    await page.getByLabel("كلمة المرور").fill("Passw0rd!");
+    await page.getByRole("button", { name: /دخول الآن/ }).click();
+    await page.waitForURL("**/dashboard", { timeout: 15_000 });
+  }, "signing in").toPass({ timeout: 60_000 });
 
   for (const [route, text] of SCREENS) {
     await page.goto(route);

@@ -175,7 +175,10 @@ export async function seedDemo(db, { storage, scryptLogN = 15 } = {}) {
       { organization_id: org, user_id: admin, title: "مهمة بانتظارك", message: "أُسندت إليك مهمة جديدة.", type: "task", is_read: false, link: "/dashboard/tasks/1", created_at: ago(0.002) },
       { organization_id: org, user_id: admin, title: "تنبيه", message: "يرجى مراجعة الطلبات المعلقة.", type: "alert", is_read: true, created_at: ago(0.001) },
     ]);
-    await trx("org_units").insert({ organization_id: org, unit_id: 2, enabled: false }); // «العمليات الميدانية» starts switched off
+    await trx("org_units").insert([
+      { organization_id: org, unit_id: 2, enabled: false }, // «العمليات الميدانية» starts switched off
+      { organization_id: org, unit_id: 4, enabled: true }, // «المستفيدون» is on, so the directory can be shown
+    ]);
 
     const folderIds = await trx("folders").insert(
       [{ project_id: alef, name: "التقارير الميدانية" }, { project_id: alef, name: "الوثائق الرسمية" }].map((f) => ({ organization_id: org, ...f })),

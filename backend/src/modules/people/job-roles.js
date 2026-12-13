@@ -7,15 +7,16 @@
 //   meal      متابعة وتقييم / ميداني     employee  موظف
 //
 // Rules of the catalog:
-//  * a package never holds `roles.manage`, `settings.manage`, `employees.manage`, `units.manage` or `projects.manage` —
-//    organization administration (and creating projects / building their teams) stays with the system admin;
+//  * a package never holds `roles.manage`, `settings.manage`, `employees.manage`, `units.manage`, `projects.manage` or
+//    `beneficiaries.delete` — organization administration (creating projects / building their teams) and the permanent
+//    deletion of beneficiaries stay with the system admin, who may grant them to a custom role;
 //  * `view` holds only `*.view` keys, `edit` only the others;
 //  * a title is matched to a category in the order below, most specific first ("مدير مالي" is finance, not manager);
 //    an unrecognised title falls back to the least-privileged category, `employee`.
 // The package says WHAT a person may do; project membership (projects module) says WHERE.
 import { PERMISSION_KEYS } from "../auth/permissions.js";
 
-export const ADMIN_ONLY = ["roles.manage", "settings.manage", "employees.manage", "units.manage", "projects.manage"];
+export const ADMIN_ONLY = ["roles.manage", "settings.manage", "employees.manage", "units.manage", "projects.manage", "beneficiaries.delete"];
 
 const category = (c) => ({ ...c, permissions: [...c.view, ...c.edit] });
 
@@ -25,7 +26,7 @@ export const JOB_CATEGORIES = [
     label: "الإدارة والإشراف على المشاريع",
     role_title: "مدير",
     view: ["requests.view", "tasks.view", "employees.view", "roles.view", "files.view", "reports.view", "units.view", "meal.view", "projects.view", "beneficiaries.view"],
-    edit: ["requests.create", "requests.approve", "tasks.create", "tasks.update", "files.upload", "reports.manage", "beneficiaries.edit"],
+    edit: ["requests.create", "requests.approve", "tasks.create", "tasks.update", "files.upload", "reports.manage", "beneficiaries.edit", "beneficiaries.archive"],
     ar: ["مدير", "رئيس", "مشرف"],
     en: ["manager", "director", "executive", "supervisor", "chief", "president", "head"],
   }),
@@ -34,7 +35,7 @@ export const JOB_CATEGORIES = [
     label: "المتابعة والتقييم والعمل الميداني",
     role_title: "مسؤول متابعة وتقييم",
     view: ["requests.view", "tasks.view", "files.view", "reports.view", "units.view", "meal.view", "projects.view", "beneficiaries.view"],
-    edit: ["requests.create", "tasks.create", "tasks.update", "files.upload", "reports.manage", "meal.manage", "beneficiaries.edit"],
+    edit: ["requests.create", "tasks.create", "tasks.update", "files.upload", "reports.manage", "meal.manage", "beneficiaries.edit", "beneficiaries.archive"],
     ar: ["متابعه", "تقييم", "ميدان", "باحث", "رصد"],
     en: ["m&e", "meal", "monitoring", "evaluation", "field", "researcher"],
   }),

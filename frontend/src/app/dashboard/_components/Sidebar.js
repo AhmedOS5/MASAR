@@ -22,11 +22,13 @@ import {
   ChevronsLeft,
   ChevronsRight,
   X,
+  HeartHandshake,
 } from "lucide-react";
 import styles from "./Sidebar.module.css";
 import { useNotifications } from "../_context/NotificationsContext";
 import useLogout from "@/hooks/useLogout";
 import usePermissions from "@/hooks/usePermissions";
+import useDashboardSummary from "@/hooks/useDashboardSummary";
 import Logo from "../../_components/Navbar/Logo";
 
 /** `collapsed` (desktop only) shrinks the sidebar to an icon rail; labels then appear as tooltips (Sidebar.module.css). */
@@ -35,6 +37,9 @@ export default function Sidebar({ isOpen, onClose, collapsed = false, onToggleCo
   const { unreadCount } = useNotifications();
   const logout = useLogout();
   const { can, canAny } = usePermissions(); // كل مستخدم يرى فقط ما تسمح به صلاحيات مسماه الوظيفي
+  // وحدة «المستفيدون» اختيارية: لا يظهر رابطها إلا إن فعّلتها المؤسسة
+  const summary = useDashboardSummary();
+  const beneficiariesOn = (summary.data?.active_units ?? []).some((u) => u.key === "beneficiaries");
 
   // فحص هل الرابط الحالي نشط لملء الألوان برمجياً
   const isActive = (path) => pathname === path;
@@ -81,6 +86,17 @@ export default function Sidebar({ isOpen, onClose, collapsed = false, onToggleCo
             >
               <Briefcase size={18} />
               <span className={styles.linkText}>المشاريع</span>
+            </Link>
+          )}
+
+          {beneficiariesOn && can("beneficiaries.view") && (
+            <Link
+              href="/dashboard/beneficiaries"
+              onClick={onClose}
+              className={pathname.startsWith("/dashboard/beneficiaries") ? styles.navLinkActive : styles.navLink}
+            >
+              <HeartHandshake size={18} />
+              <span className={styles.linkText}>المستفيدون</span>
             </Link>
           )}
 

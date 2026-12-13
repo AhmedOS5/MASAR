@@ -88,7 +88,7 @@ export default async function dashboardRoutes(app) {
           important_alerts: unread > 0 ? { value: unread, trend_text: "تتطلب إجراء", trend: "down" } : { value: 0, trend_text: "لا توجد تنبيهات", trend: "neutral" },
         },
         weekly_activity: days.map((date) => ({ date, requests: reqPerDay[date], tasks: taskPerDay[date] })),
-        active_units: units.filter((u) => unitStatus(u) === "active").map((u) => ({ id: u.id, title: u.title, icon: u.icon })),
+        active_units: units.filter((u) => unitStatus(u) === "active").map((u) => ({ id: u.id, key: u.key, title: u.title, icon: u.icon })),
         pending_approvals: pendingRows.map((r) => ({ id: r.id, title: r.title, amount: r.amount, department: r.department, created_at: iso(r.created_at) })),
         recent_requests: recentRows.map((r) => ({
           id: r.id, code: r.code, title: r.title, status: r.status, priority: r.priority, type: r.type,

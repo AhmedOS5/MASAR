@@ -28,6 +28,7 @@ const toBeneficiary = (b) => ({
   household_size: b.household_size,
   notes: b.notes,
   status: b.status,
+  archived_at: b.archived_at ? iso(b.archived_at) : null,
   created_at: iso(b.created_at),
   updated_at: iso(b.updated_at),
 });
@@ -184,6 +185,9 @@ export default async function projectRoutes(app) {
     const qb = db("beneficiaries").where({ organization_id: request.auth.organizationId, project_id: projectId });
     if (hasFilter(q.status)) qb.where({ status: String(q.status) });
     if (hasFilter(q.region)) qb.where({ region: String(q.region) });
+    // archived beneficiaries leave the working list (`archived=only` shows just them, `archived=all` everyone)
+    if (q.archived === "only") qb.whereNotNull("archived_at");
+    else if (q.archived !== "all") qb.whereNull("archived_at");
     applySearch(qb, q.search, ["full_name", "national_id", "code", "phone"]);
     qb.orderBy([{ column: "created_at", order: "desc" }, { column: "id", order: "desc" }]);
     return paginate(qb, pageParams(q), (rows) => rows.map(toBeneficiary));

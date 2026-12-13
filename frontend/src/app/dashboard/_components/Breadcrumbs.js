@@ -10,6 +10,7 @@ const LABELS = {
   dashboard: "لوحة التحكم",
   units: "الوحدات",
   meal: "المتابعة والتقييم",
+  beneficiaries: "المستفيدون",
   complaints: "الشكاوى",
   "field-data": "البيانات الميدانية",
   indicators: "المؤشرات",

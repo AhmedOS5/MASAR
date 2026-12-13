@@ -26,6 +26,8 @@ export const PERMISSIONS = [
   { key: "projects.manage", label: "إنشاء المشاريع وتعيين فرق العمل" },
   { key: "beneficiaries.view", label: "عرض المستفيدين وبياناتهم" },
   { key: "beneficiaries.edit", label: "إضافة المستفيدين وتعديل بياناتهم" },
+  { key: "beneficiaries.archive", label: "أرشفة المستفيدين واسترجاعهم" },
+  { key: "beneficiaries.delete", label: "حذف المستفيدين نهائياً" },
 ];
 
 export const PERMISSION_KEYS = new Set(PERMISSIONS.map((p) => p.key));

@@ -25,6 +25,7 @@ import taskRoutes from "./modules/tasks/routes.js";
 import { createPeopleService } from "./modules/people/service.js";
 import peopleRoutes from "./modules/people/routes.js";
 import projectRoutes from "./modules/projects/routes.js";
+import beneficiaryRoutes from "./modules/beneficiaries/routes.js";
 import fileRoutes from "./modules/files/routes.js";
 import reportRoutes from "./modules/reports/routes.js";
 import mealRoutes from "./modules/meal/routes.js";
@@ -100,6 +101,7 @@ export async function buildApp({ env, db, logger } = {}) {
   await app.register(taskRoutes);
   await app.register(peopleRoutes);
   await app.register(projectRoutes);
+  await app.register(beneficiaryRoutes);
   await app.register(fileRoutes);
   await app.register(reportRoutes);
   await app.register(mealRoutes);

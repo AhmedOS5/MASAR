@@ -103,6 +103,7 @@ describe("units", () => {
       [1, "active", "core"],
       [2, "active", "core"],
       [3, "in_development", "optional"],
+      [4, "inactive", "optional"],
     ]);
     expect(data[0]).toMatchObject({ title: "المتابعة والتقييم", icon: "bar-chart", href: "/dashboard/meal", screens_count: 5, roles_count: 2 });
   });

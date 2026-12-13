@@ -7,6 +7,7 @@ import {
   ShieldAlert,
   Folder,
   Layers,
+  HeartHandshake,
 } from "lucide-react";
 
 // Backend sends an icon KEY per unit; the UI owns the actual glyph.
@@ -18,6 +19,7 @@ const UNIT_ICONS = {
   briefcase: Briefcase,
   shield: ShieldAlert,
   folder: Folder,
+  "heart-handshake": HeartHandshake,
 };
 
 /** <UnitIcon name="monitor" size={16} /> */

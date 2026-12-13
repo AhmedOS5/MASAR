@@ -70,6 +70,10 @@ export default function AdditionalModules() {
           className={`${styles.toggleCard} ${styles.fullWidthRow} ${toggles.custom ? styles.activeRow : ""}`}
         >
           <button
+            type="button"
+            role="switch"
+            aria-checked={toggles.custom}
+            aria-label="وحدة مخصصة"
             className={`${styles.switch} ${toggles.custom ? styles.switchOn : ""}`}
             onClick={() => handleToggle("custom")}
           >

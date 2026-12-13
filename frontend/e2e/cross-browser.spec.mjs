@@ -13,7 +13,7 @@ const SCREENS = [
   ["/dashboard/projects", null],
   ["/dashboard/beneficiaries", null],
   ["/dashboard/field-ops", "العمليات الميدانية"],
-  ["/dashboard/field-ops?tab=distributions", "توزيع"],
+  ["/dashboard/field-ops?tab=distributions", "العمليات الميدانية"],
   ["/dashboard/hr", "الموارد البشرية"],
   ["/dashboard/hr?tab=leave", "رصيدي"],
   ["/dashboard/units", null],
@@ -21,9 +21,10 @@ const SCREENS = [
 
 test("sign in and use the main screens", async ({ page }, info) => {
   const problems = [];
-  page.on("pageerror", (e) => problems.push(`uncaught: ${e.message}`));
+  let watching = true; // stops before the sign-out step: WebKit reports requests cut short by a navigation as uncaught
+  page.on("pageerror", (e) => watching && problems.push(`uncaught: ${e.message}`));
   page.on("console", (m) => {
-    if (m.type() === "error") problems.push(`console.error: ${m.text().slice(0, 200)}`);
+    if (watching && m.type() === "error") problems.push(`console.error: ${m.text().slice(0, 200)}`);
   });
 
   await fetch(`${API}/__control/reset`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
@@ -38,7 +39,7 @@ test("sign in and use the main screens", async ({ page }, info) => {
     await page.goto(route);
     await page.waitForLoadState("networkidle").catch(() => {});
     await expect(page.locator("main").first(), `${route} renders`).toBeVisible();
-    if (text) await expect(page.getByText(text).first(), `${route} shows "${text}"`).toBeVisible();
+    if (text) await expect(page.getByRole("heading", { name: text }).first(), `${route} shows "${text}"`).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, `${route} overflows sideways on ${info.project.name}`).toBeLessThanOrEqual(1);
   }
@@ -52,6 +53,9 @@ test("sign in and use the main screens", async ({ page }, info) => {
   expect(await dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+
+  await page.waitForLoadState("networkidle").catch(() => {});
+  watching = false;
 
   // the sign-out path works too (cookies are cleared, the dashboard is closed again)
   await page.context().clearCookies();

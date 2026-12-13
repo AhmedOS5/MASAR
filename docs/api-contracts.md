@@ -299,7 +299,7 @@ folders and reports, and every file lives in a folder — there is no organizati
 | `POST /beneficiaries/{id}/attachments` · `GET …/attachments/{aid}/download` | `beneficiaries.edit` · `.view` | the beneficiary's file: documents and **images** |
 
 ### 8d. Beneficiaries unit (optional; unit id 4, key `beneficiaries`, off until `PATCH /units/4 { enabled: true }`)
-New permission keys `beneficiaries.archive` and `beneficiaries.delete` (25 keys now). The managers' and MEAL packages carry `.archive`; **no package carries `.delete`** (it is in `ADMIN_ONLY`),
+New permission keys `beneficiaries.archive` and `beneficiaries.delete` (see §8e for the later ones). The managers' and MEAL packages carry `.archive`; **no package carries `.delete`** (it is in `ADMIN_ONLY`),
 so only the system admin or a custom role holds it. Migration `…13` adds `beneficiaries.archived_at` / `archived_by` and the unit row. While the unit is off every route below answers `403`
 (`وحدة المستفيدين غير مفعّلة لمؤسستك.`); `GET /dashboard/summary` → `active_units[]` now carries `key` so the sidebar can show the link only when the unit is on.
 
@@ -319,6 +319,41 @@ project's request inherits the project. `GET /requests` and `GET /tasks` accept 
 files in a project's folder follow the folder's reach; `POST /reports` takes `folder_id` and/or `project_id` (a project folder implies its project; one of them is required), `GET /reports?project_id&folder_id`,
 `PATCH /reports/{id} { name?, type?, period?, folder_id? }` re-files a report (`""` = out of its folder, stays in the project; a folder of another project → `422`).
 Images upload like any file. `GET /options` → `projects` lists the active projects the caller works in (plus any list kept by hand).
+
+### 8e. Field operations unit (unit id 2, key `field_ops`, on by default) — migration `…14`
+New permissions `field_ops.view`, `field_ops.manage` (32 keys in the catalog now). Managers and MEAL officers carry both; finance and employees carry neither. While an organization has switched the unit off, every route below answers `403` (`وحدة العمليات الميدانية غير مفعّلة لمؤسستك.`). Everything is scoped by project membership like the rest of the product: a project the caller is not on is `404` (or `422` on `project_id` when creating).
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `GET /distributions?search&project_id&status&region&page&per_page` | `field_ops.view` | newest date first: `{ id, code, project: { id, code, name }, title, aid_type, region, location, scheduled_date, status, planned_count, quantity_per_recipient, notes, stock_item: { id, name, unit } \| null, counts: { total, received, absent, pending }, distributed_quantity }` |
+| `POST /distributions` · `PUT /distributions/{id}` | `field_ops.manage` | body: `project_id*` (create only), `title*`, `aid_type*`, `scheduled_date*`, `region`, `location`, `planned_count`, `quantity_per_recipient` (≥ 1), `stock_item_id` (an item of the same project, else `422`), `notes`. A completed/cancelled distribution → `409`. Audit `distribution.created` |
+| `POST /distributions/{id}/status` | `field_ops.manage` | `{ status: "in_progress" \| "completed" \| "cancelled" }`. Completing turns `pending` recipients into `absent`; cancelling after any receipt → `409`. Audit `distribution.in_progress / completed / cancelled` |
+| `DELETE /distributions/{id}` | `field_ops.manage` | only while nothing was received (`409` otherwise); audit `distribution.deleted` |
+| `GET /distributions/{id}/recipients?status&search&page` | `field_ops.view` | `{ id, beneficiary: { id, code, full_name, region, household_size, national_id?, phone? }, status, quantity, received_at, recorded_by, note }`; national id and phone only for callers who also hold `beneficiaries.view` |
+| `POST /distributions/{id}/recipients` | `field_ops.manage` | `{ beneficiary_ids: [...] }` or `{ all: true, region? }` → `201 { data: { added, already_listed, ignored } }`; only active, non-archived beneficiaries of the same project; a beneficiary appears once per distribution |
+| `PATCH /distributions/{id}/recipients/{rid}` | `field_ops.manage` | `{ status: "received" \| "absent" \| "pending", quantity?, note? }`. `received` takes the quantity from the linked stock (`422` on `quantity` with the available amount if it would go below zero); going back to `pending` returns it (movement note `تراجع عن تسليم`). The first receipt moves a planned distribution to `in_progress` |
+| `DELETE /distributions/{id}/recipients/{rid}` | `field_ops.manage` | not after the recipient received |
+| `GET /stock?search&project_id&low=1` · `GET /stock/{id}` | `field_ops.view` | `{ id, project, name, unit, min_level, balance, low }`; `low=1` keeps items at or under their minimum |
+| `POST /stock` · `PUT /stock/{id}` · `DELETE /stock/{id}` | `field_ops.manage` | name unique per project (`422`); delete → `409` when the item has movements or distributions. Audit `stock_item.created / deleted` |
+| `POST /stock/{id}/movements` | `field_ops.manage` | `{ kind: "in", quantity > 0, note? }` or `{ kind: "adjust", quantity ≠ 0 (signed), note* }`. The balance never goes below zero. Audit `stock.received / adjusted` |
+| `GET /stock/{id}/movements` | `field_ops.view` | `{ id, kind (in/out/adjust), delta, note, distribution: { id, code } \| null, created_by, created_at }` |
+| `GET /field-ops/overview` | `field_ops.view` | `{ distributions: { planned, in_progress, completed, cancelled }, this_month: { households_reached, quantity }, stock_items, low_stock: [...], upcoming: [...] }` for the caller's projects |
+
+### 8f. Human resources unit (unit id 3, key `hr`, on by default) — migration `…14`
+New permissions `hr.view`, `hr.manage` (admin only: in `ADMIN_ONLY`), `leave.view`, `leave.create`, `leave.approve`. Managers carry `hr.view`, `leave.view/create/approve`; MEAL, finance and employees carry `leave.view` + `leave.create`. Switched off → `403` (`وحدة الموارد البشرية غير مفعّلة لمؤسستك.`). Weekend = Friday and Saturday; there are no public holidays, no salaries and no attendance.
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `GET /hr/overview` | `hr.view` | `{ headcount: { active, by_department }, without_contract, expiring_contracts (days_left), on_leave_today, pending_leave, expiry_window_days: 60 }` |
+| `GET /hr/contracts?search&user_id&project_id&type&state&page` | `hr.view` | `{ id, user: { id, name, department, job_title }, contract_type, start_date, end_date, position, project, notes, state }`; `state` = `active` \| `expiring` \| `upcoming` \| `ended` |
+| `POST /hr/contracts` · `PUT /hr/contracts/{id}` · `DELETE /hr/contracts/{id}` | `hr.manage` | `contract_type` = `permanent` \| `fixed_term` \| `project_funded` \| `consultant`; every type but `permanent` needs `end_date` (`422`); end before start and overlap with the person's other contracts → `422`; the person and project must belong to the organization |
+| `GET /leave/types` | `leave.view` | `{ id, name, days_per_year \| null }`; the four defaults (annual 14, sick 14, emergency 3, unpaid) are created on first use |
+| `POST /leave/types` · `PUT` · `DELETE /leave/types/{id}` | `hr.manage` | name unique (`422`); delete → `409` once requests use it |
+| `GET /leave/balance?year&user_id` | `leave.view` (`user_id` of someone else needs `hr.view`) | `{ year, user_id, balances: [{ leave_type, allowance, used, pending, remaining }] }` |
+| `GET /leave/requests?scope=mine\|approvals\|all&status&user_id&page` | `leave.view` (`approvals` needs `leave.approve`, `all` needs `hr.view`) | rows carry `can_decide` and `can_cancel` so the interface shows only what the caller may do |
+| `POST /leave/requests` | `leave.create` | `{ leave_type_id*, start_date*, end_date*, reason? }`; `422` when end < start, only weekend days, overlapping another pending/approved request, or above the remaining allowance. Approvers are notified (link `/dashboard/hr?tab=approvals`). Audit `leave.requested` |
+| `POST /leave/requests/{id}/approve` · `…/reject` | `leave.approve` | `{ note }` (required to reject); your own request → `403`; already decided → `409`. The requester is notified. Audit `leave.approved / rejected` |
+| `POST /leave/requests/{id}/cancel` | the requester | pending, or approved and not yet started; anyone else → `404`. Audit `leave.cancelled` |
 
 ### Platform operator routes (internal tooling; same Bearer token from `/login`)
 | Endpoint | Notes |

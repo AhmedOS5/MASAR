@@ -190,7 +190,7 @@ export default async function leaveRoutes(app) {
       );
       await writeAudit(trx, { organizationId: auth.organizationId, actorId: auth.userId, action: "leave.requested", entityType: "leave", entityId: id, meta: { type: type.name, days } });
       const approvers = (await usersWithPermission(trx, auth.organizationId, "leave.approve")).filter((u) => u !== auth.userId);
-      await notifyUsers(trx, { organizationId: auth.organizationId, userIds: approvers, title: "طلب إجازة جديد", message: `${days} يوماً (${type.name}) بانتظار قرارك.`, type: "leave", link: "/dashboard/hr?tab=leave" });
+      await notifyUsers(trx, { organizationId: auth.organizationId, userIds: approvers, title: "طلب إجازة جديد", message: `${days} يوماً (${type.name}) بانتظار قرارك.`, type: "leave", link: "/dashboard/hr?tab=approvals" });
     });
     return reply.status(201).send({ data: toRequest(await findRequest(auth, id), auth) });
   });

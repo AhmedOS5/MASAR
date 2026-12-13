@@ -48,6 +48,8 @@ The system is a **multi-tenant** web platform: many organizations share one depl
 - **Beneficiaries registry:** per project, with the beneficiary's files and images.
 - **Beneficiaries unit (optional):** an organization-wide directory of beneficiaries with search, filters, archiving and deletion, switched on per organization like MEAL.
 - **Files and reports:** folders, files and stored reports inside projects.
+- **Field operations unit:** distributions of aid with a list of recipients (who received what, when, who was absent) and a stock ledger for the items distributed.
+- **Human resources unit:** employment contracts with expiry alerts, leave types, leave requests with approval, leave balances and a workforce overview.
 - **MEAL unit:** indicators, field records, complaints and MEAL reports, scoped to projects.
 - **Dashboard and notifications.**
 - **Organization settings and units:** select-box lists, and switching product units on or off.
@@ -60,7 +62,8 @@ These are not part of the product:
 - Volunteer management
 - Mobile application and offline mode
 - Donor / fundraising management
-- Inventory & warehouse management
+- General warehouse and procurement management (purchasing, several warehouses, valuation). Only the stock of items a project distributes is kept, inside the field operations unit
+- Payroll, salaries and attendance clocking (the HR unit holds contracts and leave only)
 - Financial accounting modules
 - SMS / WhatsApp integration
 - Multi-factor authentication
@@ -131,6 +134,12 @@ The least-privileged category and the fallback for any job title that matches no
 | Register / edit beneficiaries | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ |
 | Archive / restore beneficiaries (unit on) | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ |
 | Delete beneficiaries permanently (unit on) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| View field operations (distributions, stock) | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Plan and run distributions, manage stock (inside own projects) | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| View the HR overview and contracts | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Manage contracts and leave types | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| View own leave balance and requests; request leave | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Approve or reject leave (never one's own) | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
 
 The permission package says **what** a person may do. Project membership says **where**: a person sees a project, and everything inside it, only if they are on its team. Approving or rejecting a request additionally requires the **supervisor** role on that project (or full project access). The backend enforces every rule above; the interface only hides what a person cannot use.
 
@@ -342,6 +351,60 @@ As a manager or MEAL officer, I want one page that lists the beneficiaries of al
 - A person who is not on the beneficiary's project team, or who belongs to another organization, gets `404` even if they hold the permission.
 - The project's beneficiary counter (`beneficiaries_count`) still counts archived beneficiaries.
 
+### Epic 11: Field Operations
+**Description:** The unit that records aid in the field: planned and executed distributions, the people on each distribution's list, and the stock the aid comes from. On by default; the admin can switch it off.
+
+#### US-11.1: Distributions
+As a manager or MEAL officer, I want to plan a distribution and follow it through to the end.
+
+**Acceptance Criteria:**
+- A distribution belongs to a project and has a code `DST-0001`, a title, an aid type, a date, a region and location, an expected number of households, a quantity per recipient and, optionally, the stock item it draws from.
+- Status moves `planned → in_progress → completed`, or `→ cancelled` while nobody has received anything. A completed or cancelled distribution can no longer be edited. Completing it records everyone still pending as absent.
+- Only people on the project's team see or change it (`404` otherwise); the system admin and holders of full project access see all. Creating one in a project the person is not on is refused (`422`).
+
+#### US-11.2: Recipients
+As a field officer, I want to record who received the aid.
+
+**Acceptance Criteria:**
+- Recipients are beneficiaries of the same project who are active and not archived. They are added by name or all at once (optionally one region). A beneficiary appears once per distribution.
+- Each recipient is `pending`, `received` or `absent`. Marking `received` takes the quantity from the linked stock; undoing it puts it back. The stock never goes below zero (`422` with the available quantity).
+- National ID and phone are shown only to people who also hold `beneficiaries.view`.
+
+#### US-11.3: Stock
+As a manager, I want to know what is left of each item.
+
+**Acceptance Criteria:**
+- Items belong to a project (unit, minimum level). The balance is the sum of its movements: `in` (received), `out` (a distribution) and `adjust` (a counted correction, with a reason).
+- Items under their minimum level are flagged and listed on the overview. An item with movements or distributions cannot be deleted (`409`).
+
+#### US-11.4: Overview
+**Acceptance Criteria:**
+- Counts of distributions by status, households and quantity reached this month, upcoming distributions and low stock.
+
+### Epic 12: Human Resources
+**Description:** The unit that keeps the organization's contracts and leave. On by default; the admin can switch it off.
+
+#### US-12.1: Contracts
+As the system admin, I want a contract record for each employee and an alert before it ends.
+
+**Acceptance Criteria:**
+- Types: permanent, fixed term, project funded, consultant. Every type except permanent needs an end date. A person cannot have two overlapping contracts. No salary data is stored.
+- Each contract shows its state: active, expiring (within 60 days), not yet started, ended. A contract that has a later renewal is not reported as expiring.
+- Viewing needs `hr.view`; creating, editing and deleting need `hr.manage`, which is reserved for the system admin.
+
+#### US-12.2: Leave
+As an employee, I want to ask for leave and see what I have left.
+
+**Acceptance Criteria:**
+- Each organization has leave types with a yearly allowance (default: annual 14, sick 14, emergency 3, unpaid without a ceiling). The admin edits them.
+- A request counts working days only: Friday and Saturday are the weekend. It is refused if the end precedes the start, covers only weekend days, overlaps another active request, or exceeds the remaining allowance (`422`).
+- Approvers (`leave.approve`) are notified, and approve or reject; rejecting needs a reason; nobody decides their own request (`403`). The employee may cancel a pending request, or an approved one that has not started.
+- Balance per type shows allowance, used (approved), pending and remaining for a year.
+
+#### US-12.3: Overview
+**Acceptance Criteria:**
+- Headcount by department, employees without an active contract, contracts expiring soon, who is on leave today and how many requests are waiting.
+
 ### Epic 7: Files & Reports
 **Description:** Documents of a project.
 
@@ -397,7 +460,7 @@ As a manager or MEAL officer, I want one page that lists the beneficiaries of al
 
 #### US-10.2: Product Units
 **Acceptance Criteria:**
-- The catalog has four units: MEAL (with screens), field operations (listed, no screens), human resources (listed, in development) and Beneficiaries (optional, off by default). The admin switches an available unit on or off; a unit in development cannot be switched on.
+- The catalog has four units: MEAL, field operations and human resources (all with screens and on by default) and Beneficiaries (optional, off by default). The admin switches an available unit on or off; a unit marked in development cannot be switched on. While a unit is off, its routes answer `403` and its sidebar link is hidden.
 
 ---
 
@@ -424,8 +487,14 @@ As a manager or MEAL officer, I want one page that lists the beneficiaries of al
 - Rate limits per client address and per identity on all public endpoints. The real client address is forwarded by the Next.js server and trusted by the backend only from the configured proxy.
 - Uploads: file type decided from content, generated storage keys, download as attachment with `nosniff`, size and count limits.
 - Security headers, `Cache-Control: no-store`, request body limit of 1 MiB, secrets redacted from logs.
+- **Content-Security-Policy** on every page, with a fresh nonce per request: scripts run only with that nonce (`'strict-dynamic'`), no `unsafe-inline` for scripts, no `unsafe-eval` in production, `object-src 'none'`, `frame-ancestors 'none'`, everything same-origin. Verified in CI: the response header, the nonce on every inline script, and no policy violation while touring every screen.
 - Privilege-escalation rules and the audit log of role changes (US-2.3).
 - Personal data of beneficiaries is readable only by project team members who hold the beneficiaries permissions.
+
+### 5.3b Accessibility, Browsers and Performance
+- **Accessibility:** WCAG 2.2 level AA is the target. CI runs an axe-core audit over the public pages and every screen (light, and a dark subset) and fails on serious or critical findings. Dialogs trap and restore keyboard focus; tabs follow the ARIA keyboard pattern; text colours meet 4.5:1.
+- **Browsers and devices:** Chromium (full suite), Firefox and WebKit (desktop), and phone profiles (Pixel 7, iPhone 14) run the same sign-in and navigation journey in CI.
+- **Performance:** CI measures time to first byte, first and largest contentful paint, layout shift and script weight on the main screens, at desktop speed and on a phone profile with a 4x slower CPU, and fails when a budget is exceeded. These are laboratory numbers on a local server; they say nothing about a real network.
 
 ### 5.4 Quality & Maintainability
 - Frontend and backend are separate packages with their own test suites: unit and component tests (Vitest, Testing Library), HTTP end-to-end tests and browser end-to-end tests (Playwright) against the real backend.
@@ -447,15 +516,18 @@ As a manager or MEAL officer, I want one page that lists the beneficiaries of al
 | 7 Files & reports | Delivered |
 | 8 MEAL unit | Delivered |
 | 9 Dashboard & notifications | Delivered |
-| 10 Organization settings & units | Delivered (field operations and HR units are catalog entries without screens) |
+| 11 Field operations unit | Delivered |
+| 12 Human resources unit | Delivered |
+| 10 Organization settings & units | Delivered |
 
 ### 6.1 Current Limitations
 - The MEAL report download is a printable HTML page, not a PDF.
-- Files, reports, attachments, folders and MEAL records have no delete endpoints.
 - Per-identity rate limits are kept in memory of one process.
-- There is no token refresh and no "sign out everywhere" other than a password reset.
+- There is no token refresh.
 - The Terms and Privacy pages contain placeholder text.
-- The backend test suite is not part of CI.
+- Leave days assume a Friday and Saturday weekend and no public holidays; there is no payroll and no attendance clocking.
+- Stock is kept per project and per item; there is no transfer between projects and no purchasing.
+- The performance figures come from a local server, not from a production deployment.
 
 ---
 
@@ -525,6 +597,11 @@ As a manager or MEAL officer, I want one page that lists the beneficiaries of al
 | FieldRecord | project_id, indicator_id, sector, activity_type, activity_date, region, achieved_value, total_beneficiaries, status |
 | Complaint | project_id, code, type, channel, priority, status, owner |
 | MealReport / ReportTemplate | project_id, title, type, period, status / name, type, description |
+| StockItem / StockMovement | project_id, name, unit, min_level / stock_item_id, kind (`in`, `out`, `adjust`), delta, distribution_id, note |
+| Distribution | id, code, project_id, title, aid_type, region, location, scheduled_date, status, planned_count, quantity_per_recipient, stock_item_id |
+| DistributionRecipient | distribution_id, beneficiary_id (unique together), status, quantity, received_at, recorded_by |
+| EmploymentContract | user_id, contract_type, start_date, end_date, position, project_id |
+| LeaveType / LeaveRequest | name, days_per_year / user_id, leave_type_id, start_date, end_date, days, status, decided_by, decision_note |
 
 Human-readable codes (`REQ-001`, `TSK-001`, `PRJ-001`, `BEN-0001`, `FCRM-900`) are per-organization sequences.
 
@@ -542,6 +619,8 @@ The complete contract, with request and response bodies, is `docs/api-contracts.
 | People | `/employees`, `/employees/{id}/invite`, `/employees/{id}/audit`, `/job-categories`, `/roles`, `/permissions` | By permission |
 | Projects | `/projects`, `/projects/{id}`, `PUT /projects/{id}/members`, `/projects/{id}/beneficiaries`, `/beneficiaries/{id}` and its attachments | By permission and project membership |
 | Beneficiaries unit | `GET /beneficiaries`, `POST /beneficiaries/{id}/archive`, `POST /beneficiaries/{id}/restore`, `DELETE /beneficiaries/{id}` | By permission, project membership and the unit being on |
+| Field operations | `/distributions`, `/distributions/{id}`, `…/status`, `…/recipients`, `/stock`, `/stock/{id}/movements`, `GET /field-ops/overview` | By permission, project membership and the unit being on |
+| Human resources | `/hr/contracts`, `/hr/overview`, `/leave/types`, `/leave/balance`, `/leave/requests`, `…/approve`, `…/reject`, `…/cancel` | By permission and the unit being on |
 | Requests | `/requests`, `/requests/{id}`, `/approve`, `/reject`, `/comments`, `/attachments`, `/tasks` | By permission and project membership |
 | Tasks | `/tasks`, `/tasks/{id}`, `/comments`, `/attachments` | By permission and project membership |
 | Files & reports | `/files/folders`, `/files`, `/reports`, `/reports/summary` | By permission and project membership |
@@ -627,6 +706,10 @@ Lists are paginated (`page`, `per_page`, default 10, maximum 100) and answer `{ 
 | Audit log | CRUD actions on beneficiaries and users | Role assignments and changes |
 | Release plan | June sprints, MVP demo | Replaced by section 6, Delivery Status |
 | Language | Arabic first, English secondary | Arabic only |
+| Field operations | Not specified | Distributions with recipients and a stock ledger |
+| Human resources | Not specified | Contracts with expiry alerts, leave with approval and balances |
+| Security headers | Not specified | Nonce-based Content-Security-Policy on every page |
+| Accessibility, browsers, performance | Not specified | Automated axe audit, Firefox/WebKit/phone journeys and performance budgets in CI |
 
 ---
 

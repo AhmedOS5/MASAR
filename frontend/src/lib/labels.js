@@ -149,3 +149,36 @@ export const BENEFICIARY_STATUS = {
   inactive: { label: "غير نشط", tone: "neutral" },
 };
 export const GENDER = { male: "ذكر", female: "أنثى" };
+
+// ---- field operations ----
+export const DISTRIBUTION_STATUS = {
+  planned: { label: "مخطط", tone: "info" },
+  in_progress: { label: "قيد التنفيذ", tone: "warning" },
+  completed: { label: "مكتمل", tone: "success" },
+  cancelled: { label: "ملغى", tone: "neutral" },
+};
+export const RECIPIENT_STATUS = {
+  pending: { label: "بانتظار", tone: "neutral" },
+  received: { label: "استلم", tone: "success" },
+  absent: { label: "غائب", tone: "danger" },
+};
+
+// ---- human resources ----
+export const CONTRACT_TYPE = {
+  permanent: "دائم",
+  fixed_term: "محدد المدة",
+  project_funded: "ممول من مشروع",
+  consultant: "استشاري",
+};
+export const CONTRACT_STATE = {
+  active: { label: "ساري", tone: "success" },
+  expiring: { label: "ينتهي قريباً", tone: "warning" },
+  upcoming: { label: "لم يبدأ", tone: "info" },
+  ended: { label: "منتهٍ", tone: "neutral" },
+};
+export const LEAVE_STATUS = {
+  pending: { label: "بانتظار القرار", tone: "warning" },
+  approved: { label: "موافق عليها", tone: "success" },
+  rejected: { label: "مرفوضة", tone: "danger" },
+  cancelled: { label: "ملغاة", tone: "neutral" },
+};

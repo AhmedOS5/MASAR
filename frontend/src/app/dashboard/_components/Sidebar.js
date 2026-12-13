@@ -23,6 +23,8 @@ import {
   ChevronsRight,
   X,
   HeartHandshake,
+  Truck,
+  UserCheck,
 } from "lucide-react";
 import styles from "./Sidebar.module.css";
 import { useNotifications } from "../_context/NotificationsContext";
@@ -39,7 +41,10 @@ export default function Sidebar({ isOpen, onClose, collapsed = false, onToggleCo
   const { can, canAny } = usePermissions(); // كل مستخدم يرى فقط ما تسمح به صلاحيات مسماه الوظيفي
   // وحدة «المستفيدون» اختيارية: لا يظهر رابطها إلا إن فعّلتها المؤسسة
   const summary = useDashboardSummary();
-  const beneficiariesOn = (summary.data?.active_units ?? []).some((u) => u.key === "beneficiaries");
+  const unitOn = (key) => (summary.data?.active_units ?? []).some((u) => u.key === key);
+  const beneficiariesOn = unitOn("beneficiaries");
+  const fieldOpsOn = unitOn("field_ops");
+  const hrOn = unitOn("hr");
 
   // فحص هل الرابط الحالي نشط لملء الألوان برمجياً
   const isActive = (path) => pathname === path;
@@ -100,6 +105,28 @@ export default function Sidebar({ isOpen, onClose, collapsed = false, onToggleCo
             </Link>
           )}
 
+          {fieldOpsOn && can("field_ops.view") && (
+            <Link
+              href="/dashboard/field-ops"
+              onClick={onClose}
+              className={pathname.startsWith("/dashboard/field-ops") ? styles.navLinkActive : styles.navLink}
+            >
+              <Truck size={18} />
+              <span className={styles.linkText}>العمليات الميدانية</span>
+            </Link>
+          )}
+
+          {hrOn && canAny("hr.view", "leave.view") && (
+            <Link
+              href="/dashboard/hr"
+              onClick={onClose}
+              className={pathname.startsWith("/dashboard/hr") ? styles.navLinkActive : styles.navLink}
+            >
+              <UserCheck size={18} />
+              <span className={styles.linkText}>الموارد البشرية</span>
+            </Link>
+          )}
+
           {can("units.view") && (
           <div className={styles.navGroupRow}>
             <Link
@@ -130,12 +157,6 @@ export default function Sidebar({ isOpen, onClose, collapsed = false, onToggleCo
             <div className={styles.subMenu}>
               <span className={styles.subLinkDisabled} title="قيد التطوير">
                 تقنية المعلومات والإدارة (قريباً)
-              </span>
-              <span className={styles.subLinkDisabled} title="قيد التطوير">
-                العمليات الميدانية (قريباً)
-              </span>
-              <span className={styles.subLinkDisabled} title="قيد التطوير">
-                الموارد البشرية (قريباً)
               </span>
               {can("meal.view") && (
                 <Link

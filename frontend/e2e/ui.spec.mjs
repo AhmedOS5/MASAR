@@ -324,12 +324,18 @@ test.describe("tasks, employees, roles, units, files, reports", () => {
     await expect(page.getByText("العمليات الميدانية").first()).toBeVisible();
     await expect(page.locator("aside")).toHaveCount(1); // the duplicate sidebar is gone
     // the <input> is visually hidden; users click the visible slider next to it
-    await page.getByRole("checkbox", { name: "تفعيل العمليات الميدانية" }).locator("xpath=following-sibling::span").click();
-    await expect(toast(page, "تم تفعيل الوحدة.")).toBeVisible();
-    await expect(page.getByRole("checkbox", { name: "تفعيل العمليات الميدانية" })).toBeChecked();
-    await expect(page.getByRole("checkbox", { name: "تفعيل الموارد البشرية" })).toBeDisabled(); // in development
+    const field = page.getByRole("checkbox", { name: "تفعيل العمليات الميدانية" });
+    const wasOn = await field.isChecked(); // on by default with the real backend, off in the mock
+    await field.locator("xpath=following-sibling::span").click();
+    await expect(toast(page, wasOn ? "تم تعطيل الوحدة." : "تم تفعيل الوحدة.")).toBeVisible();
+    if (wasOn) await expect(field).not.toBeChecked();
+    else await expect(field).toBeChecked();
+    const hr = page.getByRole("checkbox", { name: "تفعيل الموارد البشرية" });
+    if (REAL) await expect(hr).toBeEnabled(); // HR is a ready unit now
+    else await expect(hr).toBeDisabled(); // the mock still lists it as in development
     await page.reload();
-    await expect(page.getByRole("checkbox", { name: "تفعيل العمليات الميدانية" })).toBeChecked(); // persisted server-side
+    if (wasOn) await expect(field).not.toBeChecked(); // persisted server-side
+    else await expect(field).toBeChecked();
   });
 
   test("files: upload then download the same bytes", async ({ page }) => {

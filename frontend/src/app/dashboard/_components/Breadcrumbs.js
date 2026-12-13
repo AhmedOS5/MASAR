@@ -24,7 +24,13 @@ const LABELS = {
   projects: "المشاريع",
   settings: "إعدادات القوائم",
   account: "حسابي",
+  "field-ops": "العمليات الميدانية",
+  distributions: "التوزيعات",
+  hr: "الموارد البشرية",
 };
+
+// A segment with no page of its own links to the tab that lists it.
+const HREFS = { "/dashboard/field-ops/distributions": "/dashboard/field-ops?tab=distributions" };
 
 /** "لوحة التحكم ‹ الطلبات ‹ التفاصيل" from the current path; every step but the last is a link. */
 export default function Breadcrumbs() {
@@ -32,7 +38,7 @@ export default function Breadcrumbs() {
   const segments = pathname.split("/").filter(Boolean);
   if (segments[0] !== "dashboard") return null;
   const crumbs = segments.map((seg, i) => ({
-    href: `/${segments.slice(0, i + 1).join("/")}`,
+    href: HREFS[`/${segments.slice(0, i + 1).join("/")}`] ?? `/${segments.slice(0, i + 1).join("/")}`,
     label: LABELS[seg] ?? "التفاصيل",
   }));
 

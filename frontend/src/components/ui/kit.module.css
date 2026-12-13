@@ -1,0 +1,30 @@
+/* Small shared pieces for the unit screens: tabs, figure cards, key/value lines. Uses the design-system variables of ui.module.css. */
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--ds-line); margin-block: 8px 16px; }
+.tab {
+  padding: 10px 16px; border: none; border-bottom: 2px solid transparent; background: none; cursor: pointer;
+  font: inherit; font-weight: 600; color: var(--ds-muted);
+}
+.tab:hover { color: var(--ds-ink); }
+.tab:focus-visible { outline: none; box-shadow: var(--ds-focus); border-radius: 6px; }
+.tabActive { color: var(--brand-700); border-bottom-color: var(--brand-600); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.card { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--ds-card); border: 1px solid var(--ds-line); border-radius: 12px; }
+.cardWarn { border-color: #f59e0b; }
+.cardLabel { font-size: 13px; font-weight: 600; color: var(--ds-muted); }
+.cardValue { font-size: 24px; font-weight: 700; line-height: 1.2; color: var(--ds-ink); font-variant-numeric: tabular-nums; }
+.cardHint { font-size: 12px; color: var(--ds-subtle); }
+
+.section { display: grid; gap: 10px; padding: 16px; background: var(--ds-card); border: 1px solid var(--ds-line); border-radius: 12px; margin-bottom: 16px; }
+.sectionTitle { margin: 0; font-size: 15px; font-weight: 700; color: var(--ds-ink); }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.listItem { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--ds-line); }
+.listItem:last-child { border-bottom: none; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.spread { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-block: 12px; }
+.actionsCell { display: inline-flex; align-items: center; gap: 2px; justify-content: flex-end; flex-wrap: wrap; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pickList { max-height: 260px; overflow: auto; border: 1px solid var(--ds-line); border-radius: 10px; padding: 6px 10px; display: grid; gap: 2px; }
+.pick { display: flex; align-items: center; gap: 8px; padding: 6px 0; cursor: pointer; }
+@media (max-width: 720px) { .two { grid-template-columns: 1fr; } }

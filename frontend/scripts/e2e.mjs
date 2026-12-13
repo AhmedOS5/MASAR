@@ -462,7 +462,8 @@ await check("employees CRUD (create 201, duplicate 422, update, delete 204)", as
 await check("units toggle, notifications read, file upload/download", async () => {
   eq((await adm.json("/api/units/2", { method: "PATCH", body: { enabled: true } })).status, 200);
   eq((await adm.json("/api/units")).data.data.find((u) => u.id === 2).status, "active");
-  eq((await adm.json("/api/units/3", { method: "PATCH", body: { enabled: true } })).status, 422);
+  eq((await adm.json("/api/units/3", { method: "PATCH", body: { enabled: true } })).status, 200); // HR is a ready unit now
+  eq((await adm.json("/api/units/99", { method: "PATCH", body: { enabled: true } })).status, 404);
   await adm.json("/api/notifications/read-all", { method: "POST", body: {} });
   assert((await adm.json("/api/notifications")).data.data.every((n) => n.is_read), "all read");
   const loose = new FormData();

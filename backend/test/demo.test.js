@@ -88,7 +88,7 @@ describe("demo seed", () => {
       await db("requests").insert({ organization_id: 1, project_id: 1, code: "REQ-999", title: "extra" });
       await wipeData(db, { uploadDir: dir });
       expect(Number((await db("users").count({ n: "*" }).first()).n)).toBe(0);
-      expect(Number((await db("units").count({ n: "*" }).first()).n)).toBe(3); // reference data survives
+      expect(Number((await db("units").count({ n: "*" }).first()).n)).toBe(4); // reference data survives
       expect(Number((await db("report_templates").count({ n: "*" }).first()).n)).toBe(3);
       await seedDemo(db, { storage, scryptLogN: 10 });
       expect((await db("requests").orderBy("id").first()).id).toBe(1);

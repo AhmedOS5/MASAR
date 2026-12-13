@@ -46,6 +46,7 @@ The system is a **multi-tenant** web platform: many organizations share one depl
 - **Requests and approvals:** requests with comments, attachments, an activity log, and an approval flow with separation of duties.
 - **Tasks:** assignments to team members, optionally generated from a request, with progress tracking.
 - **Beneficiaries registry:** per project, with the beneficiary's files and images.
+- **Beneficiaries unit (optional):** an organization-wide directory of beneficiaries with search, filters, archiving and deletion, switched on per organization like MEAL.
 - **Files and reports:** folders, files and stored reports inside projects.
 - **MEAL unit:** indicators, field records, complaints and MEAL reports, scoped to projects.
 - **Dashboard and notifications.**
@@ -128,6 +129,8 @@ The least-privileged category and the fallback for any job title that matches no
 | Manage MEAL | ❌ | ✅ | ❌ | ✅ | ❌ | ❌ |
 | View beneficiaries | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ |
 | Register / edit beneficiaries | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Archive / restore beneficiaries (unit on) | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Delete beneficiaries permanently (unit on) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
 
 The permission package says **what** a person may do. Project membership says **where**: a person sees a project, and everything inside it, only if they are on its team. Approving or rejecting a request additionally requires the **supervisor** role on that project (or full project access). The backend enforces every rule above; the interface only hides what a person cannot use.
 
@@ -217,7 +220,7 @@ As a system admin, I want the role to follow the job title, so that I do not pic
 **Acceptance Criteria:**
 - Four fixed categories: `manager`, `meal`, `finance`, `employee`. A title is matched most specific first (finance, then meal, then manager); no match gives `employee`.
 - Each category maps to a default role and a package split into view and edit permissions.
-- No package holds an administrative permission (`roles.manage`, `settings.manage`, `employees.manage`, `units.manage`, `projects.manage`), and an edit right always comes with the matching view right.
+- No package holds an administrative permission (`roles.manage`, `settings.manage`, `employees.manage`, `units.manage`, `projects.manage`, `beneficiaries.delete`), and an edit right always comes with the matching view right.
 - A role is never auto-assigned if the actor lacks any permission in it, and the system-admin role is never auto-assigned.
 
 #### US-2.3: Override a Role Manually
@@ -326,6 +329,19 @@ As a MEAL officer, I want to attach documents and images to a beneficiary.
 **Acceptance Criteria:**
 - Files and images upload to the beneficiary and download with the same access rules as the registry.
 
+#### US-6.3: Beneficiaries Directory (optional unit)
+As a manager or MEAL officer, I want one page that lists the beneficiaries of all my projects, so that I can find, review and clean them up without opening each project.
+
+**Acceptance Criteria:**
+- The unit «المستفيدون» is optional: off until the system admin switches it on (`PATCH /units/4`). While it is off every directory route answers `403`, nothing is deleted, and the sidebar link is hidden. Each organization decides for itself.
+- The page lists beneficiaries of the projects the person works in (the system admin: all), with their project, newest first, paginated.
+- Search covers name, national ID, code and phone. Filters: project, status, gender, region, and the archive view (active only by default, archived only, or all). The two counters (active, archived) follow the project filter.
+- **Archive** (`beneficiaries.archive`) takes a beneficiary out of the working lists, including the project's own registry, and keeps the record and its files. **Restore** brings it back. Both are audited (`beneficiary.archived`, `beneficiary.restored`) with the actor.
+- **Delete** (`beneficiaries.delete`) removes the record, its attachment rows and the stored files for good, after a confirmation. The audit entry (`beneficiary.deleted`) keeps only the code, the project and the number of attachments, never personal data.
+- Who may do what is decided by permissions: `beneficiaries.view` (see), `.edit` (register and change, inside the project), `.archive` and `.delete`. The managers' and MEAL officers' packages carry `.archive`; **no package carries `.delete`**, so only the system admin, or a custom role the admin builds, can delete.
+- A person who is not on the beneficiary's project team, or who belongs to another organization, gets `404` even if they hold the permission.
+- The project's beneficiary counter (`beneficiaries_count`) still counts archived beneficiaries.
+
 ### Epic 7: Files & Reports
 **Description:** Documents of a project.
 
@@ -381,7 +397,7 @@ As a MEAL officer, I want to attach documents and images to a beneficiary.
 
 #### US-10.2: Product Units
 **Acceptance Criteria:**
-- The catalog has three units: MEAL (with screens), field operations (listed, no screens) and human resources (listed, in development). The admin switches an available unit on or off; a unit in development cannot be switched on.
+- The catalog has four units: MEAL (with screens), field operations (listed, no screens), human resources (listed, in development) and Beneficiaries (optional, off by default). The admin switches an available unit on or off; a unit in development cannot be switched on.
 
 ---
 
@@ -427,7 +443,7 @@ As a MEAL officer, I want to attach documents and images to a beneficiary.
 | 3 Projects | Delivered |
 | 4 Requests & approvals | Delivered |
 | 5 Tasks | Delivered |
-| 6 Beneficiaries registry | Delivered |
+| 6 Beneficiaries registry and directory unit | Delivered |
 | 7 Files & reports | Delivered |
 | 8 MEAL unit | Delivered |
 | 9 Dashboard & notifications | Delivered |
@@ -498,7 +514,7 @@ As a MEAL officer, I want to attach documents and images to a beneficiary.
 | RequestComment / RequestActivity | request_id, author or actor, body or text, kind |
 | Task | id, code, project_id, request_id, assignee_id, creator_id, title, status, priority, due_date, progress, completed_at |
 | TaskComment | task_id, author_id, body |
-| Beneficiary | id, code, project_id, full_name, national_id, gender, birth_date, phone, region, address, household_size, status |
+| Beneficiary | id, code, project_id, full_name, national_id, gender, birth_date, phone, region, address, household_size, status, archived_at, archived_by |
 | Folder / File | folder: project_id, name / file: folder_id, name, size, mime, storage_key |
 | Report | id, project_id, folder_id, name, type, period, storage_key |
 | Attachment | attachable_type (request, task, beneficiary, field record, organization), attachable_id, name, size, mime, storage_key |
@@ -525,6 +541,7 @@ The complete contract, with request and response bodies, is `docs/api-contracts.
 | Lookups & overview | `GET /options`, `PUT /options/{kind}`, `GET /dashboard/summary`, `GET /units`, `PATCH /units/{id}`, `/notifications` | Approved member, by permission |
 | People | `/employees`, `/employees/{id}/invite`, `/employees/{id}/audit`, `/job-categories`, `/roles`, `/permissions` | By permission |
 | Projects | `/projects`, `/projects/{id}`, `PUT /projects/{id}/members`, `/projects/{id}/beneficiaries`, `/beneficiaries/{id}` and its attachments | By permission and project membership |
+| Beneficiaries unit | `GET /beneficiaries`, `POST /beneficiaries/{id}/archive`, `POST /beneficiaries/{id}/restore`, `DELETE /beneficiaries/{id}` | By permission, project membership and the unit being on |
 | Requests | `/requests`, `/requests/{id}`, `/approve`, `/reject`, `/comments`, `/attachments`, `/tasks` | By permission and project membership |
 | Tasks | `/tasks`, `/tasks/{id}`, `/comments`, `/attachments` | By permission and project membership |
 | Files & reports | `/files/folders`, `/files`, `/reports`, `/reports/summary` | By permission and project membership |

@@ -283,7 +283,7 @@ does not hold every permission of the default role gets no role assigned (and no
 no package holds an administrative key (above). Storage: `users.job_title/job_category/role_source`, table `audit_logs` (migration `…09`).
 
 ### 8c. Projects (a workspace per project)
-New permission keys: `projects.view`, `projects.manage`, `beneficiaries.view`, `beneficiaries.edit` (23 keys now). Migration `…10`.
+New permission keys: `projects.view`, `projects.manage`, `beneficiaries.view`, `beneficiaries.edit` (23 keys at the time; see 8d). Migration `…10`.
 The system admin (or anyone holding `projects.manage`, who then sees all projects) creates a project and builds its team of **employees** and
 **supervisors**. Requests, tasks, folders/reports and the beneficiaries registry then live inside it. **Reach:** a person sees and works in a project only if
 they are on its team; everyone else gets `404` (the project "does not exist" for them). **A project is mandatory:** `project_id` is required on requests, tasks,
@@ -297,6 +297,19 @@ folders and reports, and every file lives in a folder — there is no organizati
 | `PUT /projects/{id}/members` | `projects.manage` | `{ members: [{ user_id, project_role: supervisor\|member }] }` replaces the team (active employees of the organization only; new members are notified) |
 | `GET/POST /projects/{id}/beneficiaries` · `GET/PUT /beneficiaries/{id}` | `beneficiaries.view` · `beneficiaries.edit` (+ on the team) | Beneficiary `{ id, code (BEN-0001), project_id, full_name, national_id, gender: male\|female, birth_date, phone, region, address, household_size, notes, status: active\|inactive }`; list filters `search status region`; the same national id twice in one project → `422` |
 | `POST /beneficiaries/{id}/attachments` · `GET …/attachments/{aid}/download` | `beneficiaries.edit` · `.view` | the beneficiary's file: documents and **images** |
+
+### 8d. Beneficiaries unit (optional; unit id 4, key `beneficiaries`, off until `PATCH /units/4 { enabled: true }`)
+New permission keys `beneficiaries.archive` and `beneficiaries.delete` (25 keys now). The managers' and MEAL packages carry `.archive`; **no package carries `.delete`** (it is in `ADMIN_ONLY`),
+so only the system admin or a custom role holds it. Migration `…13` adds `beneficiaries.archived_at` / `archived_by` and the unit row. While the unit is off every route below answers `403`
+(`وحدة المستفيدين غير مفعّلة لمؤسستك.`); `GET /dashboard/summary` → `active_units[]` now carries `key` so the sidebar can show the link only when the unit is on.
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `GET /beneficiaries?search&project_id&status&gender&region&archived&page&per_page` | `beneficiaries.view` | the beneficiaries of the projects the caller works in (all with full access), newest first: `{ id, code, project: { id, code, name }, full_name, national_id, gender, birth_date, phone, region, household_size, status, archived_at, created_at, updated_at }`. `search` = name, national id, code, phone. `archived` = `no` (default) \| `only` \| `all`. `meta`: `total, current_page, last_page, per_page, counts: { active, archived }, regions: [...]` (counts and regions follow `project_id`). An unreachable `project_id` yields an empty list |
+| `POST /beneficiaries/{id}/archive` · `POST /beneficiaries/{id}/restore` | `beneficiaries.archive` (+ on the team) | → `200 { data }` (same shape); already archived / not archived → `409`; audit `beneficiary.archived` / `beneficiary.restored` |
+| `DELETE /beneficiaries/{id}` | `beneficiaries.delete` (+ on the team) | → `204`; removes the record, its attachment rows and stored files; audit `beneficiary.deleted` with `{ code, project_id, attachments_deleted }` only (no personal data) |
+
+Outside the project's team or in another organization → `404`. `GET /projects/{id}/beneficiaries` hides archived rows by default (`?archived=only|all`); `beneficiaries_count` still counts them.
 
 Rules inside a project: **requests** — created by team members (`project_id`), listed/read/commented only by the team; **approve/reject needs the
 supervisor role** (or full access) on top of `requests.approve`; approver notifications go to the project's supervisors and to people with full project access (never the requester). **Tasks** — assignee must be on the team (`422` on

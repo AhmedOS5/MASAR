@@ -1,9 +1,9 @@
-import { z, dateOnly, id, nullableId, nullableText, optId, text } from "../../lib/validate.js";
+import { z, requiredDateOnly, id, nullableId, nullableText, optId, text } from "../../lib/validate.js";
 
 export const DISTRIBUTION_STATUSES = ["planned", "in_progress", "completed", "cancelled"];
 export const RECIPIENT_STATUSES = ["pending", "received", "absent"];
 
-const requiredDate = () => dateOnly().refine((v) => v !== undefined, { message: "الحقل مطلوب." });
+const requiredDate = requiredDateOnly;
 const count = (min = 0, max = 1_000_000) => z.preprocess((v) => (v === "" || v === null ? undefined : v), z.coerce.number().int().min(min).max(max));
 const nullableCount = () => z.preprocess((v) => (v === "" || v === null ? null : v), z.coerce.number().int().min(0).max(1_000_000).nullable());
 

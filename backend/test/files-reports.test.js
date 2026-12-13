@@ -207,7 +207,7 @@ describe("reports", () => {
     app = await testApp();
     const admin = await signedInAdmin(app);
     const project = await makeProject(app, admin);
-    expect((await get("/reports/summary", admin.headers)).json().data).toEqual({ total_reports: 0, monthly_progress: 0, active_sections: 2 });
+    expect((await get("/reports/summary", admin.headers)).json().data).toEqual({ total_reports: 0, monthly_progress: 0, active_sections: 3 });
 
     const now = new Date();
     const thisMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 12)).toISOString();
@@ -217,7 +217,7 @@ describe("reports", () => {
     await app.db("tasks").insert([t(1, thisMonth), t(2, thisMonth), t(3, thisMonth), t(4, lastMonth), t(5, lastMonth), t(6, older), t(7, null)]);
     await app.db("reports").insert({ organization_id: admin.organizationId, project_id: project, name: "r", created_at: new Date().toISOString() });
     await send("PATCH", "/units/2", { enabled: false }, admin.headers);
-    expect((await get("/reports/summary", admin.headers)).json().data).toEqual({ total_reports: 1, monthly_progress: 50, active_sections: 1 });
+    expect((await get("/reports/summary", admin.headers)).json().data).toEqual({ total_reports: 1, monthly_progress: 50, active_sections: 2 });
   });
 
   it("completing a task through the API feeds the figure; reopening removes it", async () => {

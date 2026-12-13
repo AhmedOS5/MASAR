@@ -1,11 +1,11 @@
-import { z, dateOnly, id, nullableDate, nullableId, nullableText, text } from "../../lib/validate.js";
+import { z, requiredDateOnly, id, nullableDate, nullableId, nullableText, text } from "../../lib/validate.js";
 
 export const CONTRACT_TYPES = ["permanent", "fixed_term", "project_funded", "consultant"];
 /** Types that must say when they end. */
 export const FIXED_END = ["fixed_term", "project_funded", "consultant"];
 export const LEAVE_STATUSES = ["pending", "approved", "rejected", "cancelled"];
 
-const requiredDate = () => dateOnly().refine((v) => v !== undefined, { message: "الحقل مطلوب." });
+const requiredDate = requiredDateOnly;
 
 export const contractSchema = z.object({
   user_id: id(),

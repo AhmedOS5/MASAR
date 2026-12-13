@@ -96,6 +96,8 @@ const dateText = z.string().refine(isRealDate, "تاريخ غير صالح.");
 const toDateText = (v) => (typeof v === "string" ? blankToUndefined(v.trim())?.slice(0, 10) : v);
 /** YYYY-MM-DD (also accepts a full ISO timestamp and keeps the date part). Optional. */
 export const dateOnly = () => z.preprocess(toDateText, dateText.optional());
+/** Like dateOnly() but the field must be present. */
+export const requiredDateOnly = () => z.preprocess(toDateText, z.string({ error: "الحقل مطلوب." }).refine(isRealDate, "تاريخ غير صالح."));
 /** Like dateOnly() but "" / null mean "clear" and arrive as null (for PATCH bodies). */
 export const nullableDate = () => z.preprocess((v) => (v === null ? null : (toDateText(v) ?? null)), dateText.nullable());
 /** Optional text where "" / null mean "clear" (null) — for PATCH bodies. */

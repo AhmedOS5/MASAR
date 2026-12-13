@@ -22,7 +22,9 @@ const SCREENS = [
 test("sign in and use the main screens", async ({ page }, info) => {
   const problems = [];
   let watching = true; // stops before the sign-out step: WebKit reports requests cut short by a navigation as uncaught
-  page.on("pageerror", (e) => watching && problems.push(`uncaught: ${e.message}`));
+  // WebKit raises "...due to access control checks" for a fetch that a page.goto() cut short; that is not an app error
+  const cutShort = (msg) => /\/api\/.*due to access control checks/.test(msg);
+  page.on("pageerror", (e) => watching && !cutShort(e.message) && problems.push(`uncaught: ${e.message}`));
   page.on("console", (m) => {
     if (watching && m.type() === "error") problems.push(`console.error: ${m.text().slice(0, 200)}`);
   });

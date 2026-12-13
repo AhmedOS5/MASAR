@@ -93,6 +93,7 @@ start("node", ["node_modules/next/dist/bin/next", "start", "-p", APP_PORT], {
   TRUSTED_PROXY_HOPS: "1", // the test client plays the single reverse proxy in front of the app (it appends X-Forwarded-For)
   NEXT_DIST_DIR: DIST,
   NEXT_TELEMETRY_DISABLED: "1",
+  COOKIE_SECURE: "false", // the suite runs over plain http://localhost, which WebKit will not keep Secure cookies on
 });
 await waitFor(`${API}/__control/state`);
 await waitFor(`${APP}/login`);
@@ -152,6 +153,7 @@ const PROTECTED = [
   "/dashboard", "/dashboard/requests", `/dashboard/requests/${rid(1)}`, "/dashboard/tasks", "/dashboard/tasks/1", "/dashboard/employees",
   "/dashboard/roles", "/dashboard/files", "/dashboard/reports", "/dashboard/notifications", "/dashboard/units",
   "/dashboard/meal", "/dashboard/meal/complaints", "/dashboard/meal/field-data", "/dashboard/meal/indicators", "/dashboard/meal/reports",
+  "/dashboard/field-ops", "/dashboard/field-ops/distributions/1", "/dashboard/hr", "/dashboard/beneficiaries",
   "/onboarding", "/onboarding/waiting-approval", "/operator",
 ];
 const PUBLIC = ["/", "/login", "/register", "/verify-email?email=a%40b.co", "/set-password?email=a%40b.co", "/forgot-password", "/reset-password?email=a%40b.co", "/activation-success", "/terms", "/privacy"];
@@ -169,6 +171,22 @@ for (const p of PROTECTED) {
 for (const p of PUBLIC) {
   await check(`public ${p} -> 200`, async () => eq((await anon.req(p)).status, 200));
 }
+await check("every page carries a Content-Security-Policy with a fresh nonce, and every inline script uses it", async () => {
+  const a = await anon.req("/login");
+  const b = await anon.req("/login");
+  const csp = a.headers.get("content-security-policy");
+  assert(csp, "no CSP header");
+  const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
+  assert(nonce, "no nonce in the CSP");
+  assert(nonce !== /'nonce-([^']+)'/.exec(b.headers.get("content-security-policy"))?.[1], "the nonce repeats between requests");
+  for (const d of ["default-src 'self'", "object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'"]) assert(csp.includes(d), `missing ${d}`);
+  assert(!csp.includes("'unsafe-eval'"), "unsafe-eval in production");
+  assert(!/script-src[^;]*'unsafe-inline'/.test(csp), "unsafe-inline for scripts");
+  const html = await a.text();
+  const bare = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>/g)].map((m) => m[0]).filter((t) => !t.includes(`nonce="${nonce}"`));
+  eq(bare, [], "inline <script> without the nonce:");
+  assert(html.includes(`nonce="${nonce}"`), "the nonce never reaches the page");
+});
 await check("/under-review (removed duplicate) permanently redirects", async () => {
   const r = await anon.req("/under-review");
   assert([307, 308].includes(r.status), `status ${r.status}`);

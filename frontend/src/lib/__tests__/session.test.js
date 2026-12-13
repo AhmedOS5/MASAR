@@ -64,3 +64,25 @@ describe("safeNextPath (open-redirect protection)", () => {
     expect(safeNextPath(bad)).toBe("/dashboard");
   });
 });
+
+describe("cookie flags", () => {
+  it("are Secure in production unless the local test harness opts out", async () => {
+    const { cookieOptions } = await import("../session");
+    const env = { ...process.env };
+    try {
+      process.env.NODE_ENV = "production";
+      delete process.env.COOKIE_SECURE;
+      expect(cookieOptions().secure).toBe(true);
+      expect(cookieOptions().httpOnly).toBe(true);
+      process.env.COOKIE_SECURE = "false";
+      expect(cookieOptions().secure).toBe(false);
+      process.env.NODE_ENV = "development";
+      delete process.env.COOKIE_SECURE;
+      expect(cookieOptions().secure).toBe(false);
+    } finally {
+      process.env.NODE_ENV = env.NODE_ENV;
+      if (env.COOKIE_SECURE === undefined) delete process.env.COOKIE_SECURE;
+      else process.env.COOKIE_SECURE = env.COOKIE_SECURE;
+    }
+  });
+});

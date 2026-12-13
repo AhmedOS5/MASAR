@@ -8,8 +8,25 @@ const call = (path, cookie) =>
 const location = (res) => (res.headers.get("location") ? new URL(res.headers.get("location")) : null);
 
 describe("src/proxy.js (the actual guard)", () => {
-  it("only runs on protected paths", () => {
-    expect(config.matcher).toEqual(["/dashboard/:path*", "/onboarding/:path*", "/operator/:path*"]);
+  it("runs on pages (guard + CSP) but not on the BFF routes or build assets", () => {
+    const re = new RegExp(`^${config.matcher[0]}$`);
+    for (const p of ["/", "/login", "/dashboard", "/dashboard/hr", "/onboarding", "/operator", "/terms"]) expect(re.test(p), p).toBe(true);
+    for (const p of ["/api/auth/login", "/api/requests", "/_next/static/chunks/a.js", "/_next/image", "/favicon.ico", "/logo.svg"]) expect(re.test(p), p).toBe(false);
+  });
+
+  it("every response carries a Content-Security-Policy with a fresh nonce, also the one handed to Next.js", () => {
+    const a = call("/login");
+    const b = call("/login");
+    const cspA = a.headers.get("content-security-policy");
+    const nonce = (c) => /'nonce-([^']+)'/.exec(c)[1];
+    expect(cspA).toContain("script-src 'self' 'nonce-");
+    expect(cspA).toContain("object-src 'none'");
+    expect(cspA).toContain("frame-ancestors 'none'");
+    expect(cspA).not.toContain("'unsafe-eval'");
+    expect(nonce(cspA)).not.toBe(nonce(b.headers.get("content-security-policy")));
+    expect(a.headers.get("x-middleware-request-x-nonce")).toBe(nonce(cspA)); // forwarded to the renderer as a request header
+    expect(a.headers.get("x-middleware-request-content-security-policy")).toBe(cspA);
+    expect(call("/dashboard").headers.get("content-security-policy")).toContain("'nonce-"); // redirects carry it too
   });
 
   it("redirects an unauthenticated request for /dashboard to /login?next=/dashboard", () => {

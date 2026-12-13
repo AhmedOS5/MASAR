@@ -13,6 +13,8 @@ const ROUTES = [
   "/dashboard", "/dashboard/projects", "/dashboard/requests", "/dashboard/tasks", "/dashboard/employees", "/dashboard/roles",
   "/dashboard/files", "/dashboard/reports", "/dashboard/notifications", "/dashboard/units", "/dashboard/settings", "/dashboard/account",
   "/dashboard/meal", "/dashboard/meal/indicators", "/dashboard/meal/complaints", "/dashboard/meal/field-data", "/dashboard/meal/reports",
+  "/dashboard/beneficiaries", "/dashboard/field-ops", "/dashboard/field-ops?tab=distributions", "/dashboard/field-ops?tab=stock",
+  "/dashboard/hr", "/dashboard/hr?tab=leave", "/dashboard/hr?tab=approvals", "/dashboard/hr?tab=contracts", "/dashboard/hr?tab=types",
 ];
 
 async function signIn(page) {
@@ -71,11 +73,11 @@ for (const [name, viewport] of [["desktop", { width: 1366, height: 800 }], ["pho
     }
 
     // detail pages: open the first item of each list
-    for (const [list, pattern] of [["/dashboard/projects", /\/dashboard\/projects\/\d+/], ["/dashboard/requests", /\/dashboard\/requests\/\d+/], ["/dashboard/tasks", /\/dashboard\/tasks\/\d+/]]) {
+    for (const [list, pattern] of [["/dashboard/projects", /\/dashboard\/projects\/\d+/], ["/dashboard/requests", /\/dashboard\/requests\/\d+/], ["/dashboard/tasks", /\/dashboard\/tasks\/\d+/], ["/dashboard/field-ops?tab=distributions", /\/dashboard\/field-ops\/distributions\/\d+/]]) {
       where = `${name} ${list} -> detail`;
       await page.goto(list);
       await page.waitForLoadState("networkidle").catch(() => {});
-      const href = await page.locator(`a[href^="${list}/"]`).first().getAttribute("href").catch(() => null);
+      const href = await page.locator(`a[href^="${list.split("?")[0]}/"]`).first().getAttribute("href").catch(() => null);
       if (!href || !pattern.test(href)) { issues.push(`[${where}] no link to a detail page found`); continue; }
       await page.goto(href);
       where = `${name} ${href}`;
@@ -84,11 +86,11 @@ for (const [name, viewport] of [["desktop", { width: 1366, height: 800 }], ["pho
 
     // every "add / new" button opens a dialog that Escape closes
     if (name === "desktop") {
-      for (const route of ["/dashboard/projects", "/dashboard/requests", "/dashboard/tasks", "/dashboard/employees", "/dashboard/roles", "/dashboard/meal/indicators", "/dashboard/meal/complaints"]) { // field data is an inline 4-step form (covered by ui.spec)
+      for (const route of ["/dashboard/projects", "/dashboard/requests", "/dashboard/tasks", "/dashboard/employees", "/dashboard/roles", "/dashboard/meal/indicators", "/dashboard/meal/complaints", "/dashboard/field-ops?tab=distributions", "/dashboard/field-ops?tab=stock", "/dashboard/hr?tab=contracts", "/dashboard/hr?tab=leave"]) { // field data is an inline 4-step form (covered by ui.spec)
         where = `${name} ${route} (dialogs)`;
         await page.goto(route);
         await page.waitForLoadState("networkidle").catch(() => {});
-        const buttons = page.getByRole("button", { name: /^(إضافة|إنشاء|طلب جديد|مهمة جديدة|مشروع جديد|دور جديد|تسجيل (شكوى|بيانات|مؤشر))/ });
+        const buttons = page.getByRole("button", { name: /^(إضافة|إنشاء|طلب جديد|مهمة جديدة|مشروع جديد|دور جديد|توزيع جديد|صنف جديد|عقد جديد|طلب إجازة|تسجيل (شكوى|بيانات|مؤشر))/ });
         const n = await buttons.count();
         if (n === 0) issues.push(`[${where}] no add/new button found`);
         for (let i = 0; i < Math.min(n, 2); i++) {

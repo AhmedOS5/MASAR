@@ -251,3 +251,6 @@
   .modalBody { padding: 16px; }
   .modalBody .actions { margin: 16px -16px -16px; padding: 12px 16px; }
 }
+
+/* the dialog itself takes focus when it has no field; a ring around the whole card would only be noise */
+.modal:focus { outline: none; }

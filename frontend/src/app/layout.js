@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
@@ -20,12 +21,14 @@ export const metadata = {
   },
 };
 
-export default function RootLayout({ children }) {
+// Async because the CSP nonce is per request (src/proxy.js sets it); reading it also makes every page render per request.
+export default async function RootLayout({ children }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     // data-app-theme is set by the boot script before first paint, so React must not treat it as a mismatch.
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body className={appFont.variable}>
         <Providers>{children}</Providers>

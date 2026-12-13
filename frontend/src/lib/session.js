@@ -74,7 +74,8 @@ export function safeNextPath(next, fallback = "/dashboard") {
 export function cookieOptions({ remember = false } = {}) {
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    // Secure in production; COOKIE_SECURE=false is for the local test harness only (WebKit refuses Secure cookies on plain http://localhost).
+    secure: process.env.NODE_ENV === "production" && process.env.COOKIE_SECURE !== "false",
     sameSite: "lax",
     path: "/",
     ...(remember ? { maxAge: 60 * 60 * 24 * 30 } : {}),

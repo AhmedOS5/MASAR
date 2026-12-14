@@ -122,8 +122,7 @@
 }
 
 .subLink,
-.subLinkActive,
-.subLinkDisabled {
+.subLinkActive {
   display: block;
   padding: 6px 10px;
   border-radius: 6px;
@@ -145,12 +144,6 @@
   background-color: var(--ds-side-active);
   color: var(--ds-side-active-ink);
   font-weight: 600;
-}
-
-.subLinkDisabled {
-  color: var(--ds-side-muted);
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .notificationBadge {

@@ -61,10 +61,8 @@ These are not part of the product:
 - Artificial-intelligence features of any kind (duplicate detection, report generation, chat assistant)
 - Volunteer management
 - Mobile application and offline mode
-- Donor / fundraising management
-- General warehouse and procurement management (purchasing, several warehouses, valuation). Only the stock of items a project distributes is kept, inside the field operations unit
+- Stock beyond the items a project distributes (the stock ledger lives inside the field operations unit)
 - Payroll, salaries and attendance clocking (the HR unit holds contracts and leave only)
-- Financial accounting modules
 - SMS / WhatsApp integration
 - Multi-factor authentication
 - A language other than Arabic (the interface is Arabic, right-to-left)

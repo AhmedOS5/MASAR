@@ -2,7 +2,7 @@
 // ids) so the frontend can be exercised against this backend exactly as against the mock.
 //
 //   admin@org.org    Passw0rd!   approved organization «منظمة النور»  (system admin)
-//   jalal@org.org    Passw0rd!   same organization, role «باحث ميداني» (tasks.view only)
+//   jalal@org.org    Passw0rd!   same organization, role «باحث ميداني» (tasks.view, and leave.view / leave.create to request leave)
 //   pending@org.org  Passw0rd!   organization waiting for approval
 //   new@org.org      Passw0rd!   organization that has not finished onboarding
 //   ops@masar.io     Passw0rd!   platform operator (approves organizations)
@@ -102,7 +102,7 @@ export async function seedDemo(db, { storage, scryptLogN = 15 } = {}) {
       await trx("role_permissions").insert(permissions.map((permission_key) => ({ role_id: id, permission_key })));
       return id;
     };
-    const researcher = await role("باحث ميداني", ["tasks.view"]);
+    const researcher = await role("باحث ميداني", ["tasks.view", "leave.view", "leave.create"]);
     const opsManager = await role("مدير عمليات", ["tasks.view", "reports.view"]);
     const mealOfficer = await role("مسؤول المتابعة والتقييم", ["meal.view", "meal.manage"]);
     const employee = async (name, email, role_id, department, status, withLogin = false) => {

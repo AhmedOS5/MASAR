@@ -155,9 +155,6 @@ export default function Sidebar({ isOpen, onClose, collapsed = false, onToggleCo
           {/* الشاشات الفرعية للوحدات المفعّلة */}
           {can("units.view") && unitsOpen && (
             <div className={styles.subMenu}>
-              <span className={styles.subLinkDisabled} title="قيد التطوير">
-                تقنية المعلومات والإدارة (قريباً)
-              </span>
               {can("meal.view") && (
                 <Link
                   href="/dashboard/meal"

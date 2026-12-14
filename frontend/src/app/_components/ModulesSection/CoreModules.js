@@ -1,40 +1,44 @@
 import styles from "./CoreModules.module.css";
-import { ShieldCheck, SearchCode, Users, BarChart3 } from "lucide-react";
+import { Truck, UserCheck, BarChart3, HeartHandshake } from "lucide-react";
 
 export default function CoreModules() {
-  const coreData = [
-    {
-      title: "تقنية المعلومات والإدارة",
-      desc: "إدارة الدخول، الصلاحيات، وإعدادات المؤسسة.",
-      icon: <ShieldCheck size={24} />,
-    },
+  const modules = [
     {
       title: "العمليات الميدانية",
-      desc: "تنظيم السجلات الميدانية، كشف التشابه، ومتابعة التوزيع.",
-      icon: <SearchCode size={24} />,
+      desc: "توزيعات المساعدات وقوائم المستلمين، ومخزون الأصناف الموزَّعة.",
+      icon: <Truck size={24} />,
+      badge: "أساسية",
     },
     {
       title: "الموارد البشرية",
-      desc: "إدارة بيانات الموظفين، المسميات الوظيفية، والأدوار والصلاحيات.",
-      icon: <Users size={24} />,
+      desc: "عقود الموظفين مع تنبيه قبل انتهائها، وطلبات الإجازات وأرصدتها.",
+      icon: <UserCheck size={24} />,
+      badge: "أساسية",
     },
     {
       title: "المتابعة والتقييم والتقارير",
-      desc: "متابعة المهام، المؤشرات، وسير التقارير.",
+      desc: "متابعة المهام، المؤشرات، الشكاوى، وسير التقارير.",
       icon: <BarChart3 size={24} />,
+      badge: "أساسية",
+    },
+    {
+      title: "المستفيدون",
+      desc: "سجل مستقل للمؤسسة: بحث وفلاتر وأرشفة وصلاحيات لكل عملية.",
+      icon: <HeartHandshake size={24} />,
+      badge: "اختيارية",
     },
   ];
 
   return (
     <>
       <div className={styles.subHeaderDivider}>
-        <span>الوحدات الأساسية</span>
+        <span>الوحدات</span>
       </div>
 
       <div className={styles.coreGrid}>
-        {coreData.map((item, index) => (
-          <div key={index} className={styles.coreCard}>
-            <span className={styles.badge}>أساسية</span>
+        {modules.map((item) => (
+          <div key={item.title} className={styles.coreCard}>
+            <span className={styles.badge}>{item.badge}</span>
             <div className={styles.iconWrapper}>{item.icon}</div>
             <h3>{item.title}</h3>
             <p>{item.desc}</p>

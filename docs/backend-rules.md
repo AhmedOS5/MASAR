@@ -253,16 +253,13 @@ project (`project_id` is `NOT NULL`, migrations `…11` and `…12`); there is n
 ## 10. Known limits and open items
 1. ~~Forgot-password / reset is missing.~~ Done (§1: `POST /auth/forgot-password`, `POST /auth/reset-password`, the `/forgot-password` and
    `/reset-password` pages). Open: the codes use an in-memory limiter (per process, like the other per-identity limits), so behind several
-   backend instances the hourly failure cap is per instance — use a shared store before scaling out (§6). No second factor / "log out
-   everywhere" yet.
-2. **PostgreSQL:** the whole backend suite (499 tests) passes on PostgreSQL 17 too (`TEST_DATABASE_URL=postgres://… npm test` creates a throw-away database per test); the e2e against PostgreSQL and a production deployment have not been exercised yet.
+   backend instances the hourly failure cap is per instance — use a shared store before scaling out (§6). No second factor (`POST /auth/logout-all` ends every session of the caller).
+2. **PostgreSQL:** the whole backend suite (556 tests) passes on PostgreSQL 17 too (`TEST_DATABASE_URL=postgres://… npm test` creates a throw-away database per test); the e2e against PostgreSQL and a production deployment have not been exercised yet.
 3. A `rejected` / `suspended` organization cannot log in (`403`). The login response carries `organization_status` and the operator's
    `reason` (only after the password is right) and the login screen shows them with a support link.
 4. `/meal/reports/{id}/download` is HTML, not PDF (Arabic shaping makes server-side PDF generation unreliable).
-5. In-memory per-identity rate limits are per process (see §6). Token refresh / "log out everywhere" are not implemented.
-6. The only delete endpoint is `DELETE /employees/{id}`: there is none for files, reports, attachments, folders, projects, beneficiaries or MEAL records.
-7. The built-in unit catalog has three units (MEAL, field operations, HR; only MEAL has screens). Field operations is toggleable but has no module behind it; HR is "in development".
-   The sidebar also lists three "(قريباً)" entries that lead nowhere.
-8. The backend is **not in CI** yet (`.github/workflows` run the frontend only, on Node 20; the backend needs Node 22+ and was
-   developed on 24).
+5. In-memory per-identity rate limits are per process (see §6). There is no token refresh (the token lasts 30 days); `POST /auth/logout-all` ends every session.
+6. Delete endpoints exist for employees, files, folders, reports, attachments, beneficiaries, distributions, stock items, contracts and leave types (see `api-contracts.md`); there is none for projects or MEAL records.
+7. The unit catalog holds only units that are built: MEAL, field operations and HR (on by default) and Beneficiaries (optional, off by default). There are no placeholder units or "coming soon" entries.
+8. CI runs the frontend, and the backend on SQLite and PostgreSQL 17 (Node 22), plus the browser end-to-end suite (`.github/workflows`).
 9. ~~Two Playwright tests fail on a React hydration error (#418).~~ Fixed — see [roadmap-and-issues.md](./roadmap-and-issues.md).

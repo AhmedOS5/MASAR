@@ -2,16 +2,15 @@
 
 import Link from "next/link";
 import styles from "./register.module.css";
-import { Laptop, Activity, Users, BarChart3, LogIn } from "lucide-react";
+import { Activity, Users, BarChart3, LogIn } from "lucide-react";
 
 export default function RegisterSidebar() {
   // مصفوفة الوحدات الأساسية المعروضة في الكرت العلوي
   const coreModules = [
-    { id: 1, name: "تقنية المعلومات والإدارة", icon: <Laptop size={18} /> },
-    { id: 2, name: "العمليات الميدانية", icon: <Activity size={18} /> },
-    { id: 3, name: "الموارد البشرية", icon: <Users size={18} /> },
+    { id: 1, name: "العمليات الميدانية", icon: <Activity size={18} /> },
+    { id: 2, name: "الموارد البشرية", icon: <Users size={18} /> },
     {
-      id: 4,
+      id: 3,
       name: "المتابعة والتقييم والتقارير",
       icon: <BarChart3 size={18} />,
     },
@@ -35,7 +34,7 @@ export default function RegisterSidebar() {
           </div>
         </div>
 
-        <p className={styles.modulesLabel}>الوحدات الأساسية:</p>
+        <p className={styles.modulesLabel}>الوحدات الجاهزة:</p>
 
         <ul className={styles.modulesList}>
           {coreModules.map((module) => (

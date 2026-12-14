@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { testApp, testEnv, post, register, registerVerified, signedInAdmin, member, login, bearer, otpFor, verifyEmailCode, registrationBody, PASSWORD } from "./helpers.js";
 import { createHash } from "node:crypto";
 import { generateOtp, hashOtp, otpMatches, OTP_LENGTH } from "../src/lib/otp.js";
-import { createMailer, otpEmail } from "../src/lib/mailer.js";
+import { createMailer, otpEmail, testEmail } from "../src/lib/mailer.js";
 import { loadEnv } from "../src/config/env.js";
 
 let app;
@@ -364,6 +364,7 @@ describe("e-mail change re-verification uses a code too", () => {
 });
 
 describe("SMTP configuration and delivery", () => {
+  const TIMEOUTS = { connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000 }; // a wrong host fails fast instead of hanging
   const smtpEnv = (over = {}) =>
     loadEnv({ NODE_ENV: "test", SMTP_HOST: "smtp.example.com", SMTP_PORT: "465", SMTP_SECURE: "true", SMTP_USER: "user@example.com", SMTP_PASS: "s3cret", SMTP_FROM: "MASAR <noreply@example.com>", ...over });
 
@@ -394,7 +395,7 @@ describe("SMTP configuration and delivery", () => {
     const mailer = createMailer(env, undefined, loader);
     await mailer.send({ to: "a@b.org", subject: "s", text: "t" });
     await mailer.send({ to: "c@d.org", subject: "s2", text: "t2" });
-    expect(calls.createTransport).toEqual([{ host: "smtp.example.com", port: 465, secure: true, auth: { user: "user@example.com", pass: "s3cret" } }]); // one pooled transport
+    expect(calls.createTransport).toEqual([{ host: "smtp.example.com", port: 465, secure: true, ...TIMEOUTS, auth: { user: "user@example.com", pass: "s3cret" } }]); // one pooled transport
     expect(calls.sendMail).toHaveLength(2);
     expect(calls.sendMail[0]).toMatchObject({ from: "MASAR <noreply@example.com>", to: "a@b.org", subject: "s", text: "t" });
     expect(mailer.outbox).toHaveLength(0); // nothing is kept in memory when really sending
@@ -405,7 +406,22 @@ describe("SMTP configuration and delivery", () => {
     expect(env).toMatchObject({ SMTP_PORT: 587, SMTP_SECURE: false });
     const { calls, loader } = fakeNodemailer();
     await createMailer(env, undefined, loader).send({ to: "a@b.org", subject: "s", text: "t" });
-    expect(calls.createTransport[0]).toEqual({ host: "relay.internal", port: 587, secure: false });
+    expect(calls.createTransport[0]).toEqual({ host: "relay.internal", port: 587, secure: false, ...TIMEOUTS });
+  });
+
+  it("the test message (npm run cli -- mail-test) names the transport, escapes the host and carries no code or link", async () => {
+    const mail = testEmail({ transport: "smtp", host: "smtp.<b>x</b>.com" });
+    expect(mail.subject).toContain("اختبار");
+    expect(mail.text).toContain("smtp (smtp.<b>x</b>.com)");
+    expect(mail.html).toContain("smtp (smtp.&lt;b&gt;x&lt;/b&gt;.com)");
+    expect(mail.html).not.toContain("<b>x</b>");
+    expect(mail.text).not.toMatch(/\d{6}|https?:/);
+    const { calls, loader } = fakeNodemailer();
+    const mailer = createMailer(smtpEnv(), undefined, loader);
+    expect(await mailer.verify()).toBe(true);
+    await mailer.send({ to: "me@example.com", ...mail });
+    expect(calls.verify).toBe(1);
+    expect(calls.sendMail[0]).toMatchObject({ to: "me@example.com", subject: mail.subject });
   });
 
   it("falls back to the in-memory console transport without SMTP_HOST (development only)", () => {

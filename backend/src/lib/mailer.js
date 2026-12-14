@@ -11,6 +11,10 @@ export function createMailer(env, log, loadNodemailer = async () => (await impor
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
     secure: env.SMTP_SECURE,
+    // Without these a wrong host or a blocked port would hang for two minutes (nodemailer's default) instead of failing fast.
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
     ...(env.SMTP_USER ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } } : {}),
   });
 
@@ -56,6 +60,26 @@ export function createMailer(env, log, loadNodemailer = async () => (await impor
       }
     },
   };
+}
+
+/** Sent by `npm run cli -- mail-test <address>` to prove that real delivery works. Contains no code and no link. */
+export function testEmail({ transport, host }) {
+  const subject = "رسالة اختبار - مسار";
+  const text = [
+    "مرحباً،",
+    "",
+    "وصلت هذه الرسالة، فإعدادات البريد في منصة مسار تعمل وسيصل الرمز والدعوات والقرارات إلى أصحابها.",
+    "",
+    `طريقة الإرسال: ${transport}${host ? ` (${host})` : ""}`,
+    "",
+    "فريق مسار",
+  ].join("\n");
+  const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:480px;margin:auto;color:#0f172a;line-height:1.8">
+<h2 style="margin:0 0 8px;color:#1e3a8a">رسالة اختبار</h2>
+<p>وصلت هذه الرسالة، فإعدادات البريد في منصة مسار تعمل وسيصل الرمز والدعوات والقرارات إلى أصحابها.</p>
+<p style="color:#64748b;font-size:13px">طريقة الإرسال: <span dir="ltr">${esc(transport)}${host ? ` (${esc(host)})` : ""}</span></p>
+<p style="color:#64748b">فريق مسار</p></div>`;
+  return { subject, text, html };
 }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

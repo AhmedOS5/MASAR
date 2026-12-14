@@ -67,6 +67,8 @@ Validated at start-up (`src/config/env.js`); a bad value stops the process with 
 | `TRUST_PROXY` | `false` | whose `X-Forwarded-For` to believe, so the per-IP rate limits see the **visitor**, not the Next.js server. `false`, `true`, or — **recommended** — a comma-separated list of addresses / CIDR ranges / `loopback` / `linklocal` / `uniquelocal` (e.g. `10.0.0.0/8`). See [Real client addresses](#real-client-addresses-trust_proxy) |
 | `ENABLE_TEST_CONTROLS` | `false` | exposes `/__control/*` for the e2e suite (**refused when `NODE_ENV=production`**) |
 
+To try real delivery: set the `SMTP_*` variables in `.env`, then `npm run cli -- mail-test you@example.com` (checks the connection and login, sends a test message). Step-by-step Gmail setup and troubleshooting: [`docs/email-setup.md`](../docs/email-setup.md).
+
 Production checks (the process refuses to start otherwise): `SIGNING_SECRET` ≥ 32 chars, a `postgres://` `DATABASE_URL`, **`SMTP_HOST`
 set** (codes are only ever delivered by e-mail), and `ENABLE_TEST_CONTROLS` off. At start-up the server logs how mail is delivered and,
 with SMTP, checks the connection and credentials (a failure is logged loudly but does not stop the server).

@@ -5,11 +5,12 @@
 //   node scripts/cli.mjs approve <orgId>
 //   node scripts/cli.mjs reject <orgId> --reason "..."
 //   node scripts/cli.mjs suspend <orgId> [--reason "..."]
+//   node scripts/cli.mjs mail-test <address>      checks the SMTP settings and sends a real test message
 import { parseArgs } from "node:util";
 import { randomInt } from "node:crypto";
 import { loadEnv } from "../src/config/env.js";
 import { createDb } from "../src/db/index.js";
-import { createMailer } from "../src/lib/mailer.js";
+import { createMailer, testEmail } from "../src/lib/mailer.js";
 import { createOrganizationService } from "../src/modules/organizations/service.js";
 import { ValidationError, HttpError } from "../src/lib/errors.js";
 
@@ -28,7 +29,8 @@ const [cmd, arg] = positionals;
 const env = loadEnv();
 const db = createDb(env);
 const log = { info: (_o, msg) => console.log(msg), error: (o, msg) => console.error(msg, o?.err?.message ?? "") };
-const orgs = createOrganizationService({ db, config: env, mailer: createMailer(env, log) });
+const mailer = createMailer(env, log);
+const orgs = createOrganizationService({ db, config: env, mailer });
 
 function generatePassword() {
   const sets = ["abcdefghjkmnpqrstuvwxyz", "ABCDEFGHJKMNPQRSTUVWXYZ", "23456789", "!@#$%^&*-_"];
@@ -74,8 +76,20 @@ try {
       console.log(`#${o.id} ${o.name}: ${o.status}`);
       break;
     }
+    case "mail-test": {
+      if (!arg || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(arg)) throw new Error("An address is required, e.g. `mail-test you@gmail.com`.");
+      console.log(`Transport: ${env.mailTransport}${env.mailTransport === "smtp" ? ` — ${env.SMTP_HOST}:${env.SMTP_PORT} (secure=${env.SMTP_SECURE}, user=${env.SMTP_USER || "none"}, from=${env.SMTP_FROM})` : ""}`);
+      if (env.mailTransport !== "smtp") {
+        throw new Error("Real delivery is off: set SMTP_HOST (and SMTP_USER / SMTP_PASS / SMTP_FROM) in backend/.env, then run this again.");
+      }
+      if (!(await mailer.verify())) throw new Error("The SMTP server rejected the connection or the credentials (see the message above). See docs/email-setup.md.");
+      console.log("Connection and login OK. Sending…");
+      await mailer.send({ to: arg, ...testEmail({ transport: env.mailTransport, host: env.SMTP_HOST }) });
+      console.log(`Sent to ${arg}. Check the inbox (and the spam folder).`);
+      break;
+    }
     default:
-      console.error("Commands: create-platform-admin | orgs | show <id> | approve <id> | reject <id> --reason | suspend <id>");
+      console.error("Commands: create-platform-admin | orgs | show <id> | approve <id> | reject <id> --reason | suspend <id> | mail-test <address>");
       process.exitCode = 2;
   }
 } catch (err) {
